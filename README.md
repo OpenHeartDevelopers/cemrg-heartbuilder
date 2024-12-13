@@ -1,5 +1,7 @@
 # CEMRG HeartBuilder
-CEMRG HeartBuilder is a comprehensive Python-based toolkit designed to streamline the creation of personalized whole-heart models, including segmentation handling, meshing, and model post-processing. It integrates external libraries and command-line tools for efficient and reproducible workflows in cardiac modeling.
+CEMRG HeartBuilder is a comprehensive Python-based toolkit designed to streamline the creation of personalized whole-heart models, 
+including segmentation handling, meshing, and model post-processing. 
+It integrates external libraries and command-line tools for efficient and reproducible workflows in cardiac modeling.
 
 Key features:
 
@@ -12,9 +14,13 @@ Key features:
 
 ### Using Conda and Poetry
 ```bash
-conda create -n cemrg-heartbuilder python=3.9 -y
+conda create -n cemrg-heartbuilder python=3.10 -y
 conda activate cemrg-heartbuilder
-conda install poetry -c conda-forge
+```
+> Optional, if you do not have poetry installed, then run `conda install poetry -c conda-forge` 
+
+Finish by running... 
+```bash
 poetry install
 ```
 
@@ -22,3 +28,6 @@ poetry install
 ```bash
 pip install -r requirements.txt
 ```
+
+## Quick Guide
+Run the different numbered scripts in the `shell_scripts` folder. 
