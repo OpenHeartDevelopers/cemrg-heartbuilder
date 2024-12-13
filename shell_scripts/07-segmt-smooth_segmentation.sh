@@ -6,6 +6,12 @@ if [ $# -lt 2 ] ; then
     exit 1
 fi
 
+# attention message to set the correct environment to SEGTOOLS_DIR
+echo 
+echo "Please make sure that the correct environment is set for the SEGTOOLS folder"
+echo 
+
+
 # Get the directory of the current script
 MY_DIR=$(dirname "$(realpath "$0")")
 ROOT_DIR=$(realpath "$MY_DIR/../")
@@ -21,6 +27,7 @@ echo "ROOT_DIR: $ROOT_DIR"
 echo "SCRIPTS_DIR: $SCRIPTS_DIR"
 echo "BDIR: $BDIR"
 
+export PYTHONPATH=$PYTHONPATH:$ROOT_DIR 
 python $SCRIPTS_DIR/7_smooth_segmentation.py -dir $BDIR \
                                             --input "$SEGNAME".nrrd \
                                             --output "$SEGNAME"_smooth.nrrd \
@@ -28,3 +35,7 @@ python $SCRIPTS_DIR/7_smooth_segmentation.py -dir $BDIR \
                                             --convert-to-inr \
                                             --debug # shows output of segtools
 
+
+echo 
+echo "Please make sure that the correct environment is set for the SEGTOOLS folder"
+echo 

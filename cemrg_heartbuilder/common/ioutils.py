@@ -3,9 +3,12 @@ import json
 import platform 
 import logging 
 import numpy as np 
+import vtk
+from vtk.util import numpy_support
 
 from cemrg_heartbuilder.common.config import configure_logging, DEFAULT_LOG_DIR
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
+milog = configure_logging(log_name='ioutils')
 
 def txt2json(points_txt, labels_txt, output_json):
 	points = np.loadtxt(points_txt)
@@ -45,9 +48,9 @@ def parse_txt_to_json(path2points, path2file, pts_name, labels_name, out_name=""
 
 def get_json_data(path2file):
 	fname = os.path.basename(path2file)
-	print(f"Reading {fname} file...")
+	milog.info(f"Reading {fname} file...")
 	if not os.path.exists(path2file):
-		print(f"ERROR: {fname} file does not exist. Please run txt_2_json.py first.")
+		milog.info(f"ERROR: {fname} file does not exist. Please run txt_2_json.py first.")
 		raise FileNotFoundError 
 	
 	with open(path2file) as file:
@@ -106,5 +109,16 @@ class BasicCommands(CommandRunner) :
         tmp_dir = os.path.join(path, "tmp")
         self.mymkdir(tmp_dir)
         self.logger.info(f"Created temporary directory at {tmp_dir}")
-
+		
+    def mycp(self, src, dst) : 
+        """
+        Copy a file from source to destination. 
+        """
+        if platform.system() == "Windows" : 
+            command = f"copy {src} {dst}"
+        else :
+            command = f"cp {src} {dst}"
+        
+        self.logger.info(f"Copying file from {src} to {dst}")
+        self.run_command(command, expected_outputs=[dst])
     

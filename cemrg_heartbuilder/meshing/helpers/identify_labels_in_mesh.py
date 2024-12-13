@@ -25,7 +25,8 @@ def main(args) :
     
     for label in labels_in_mesh:
         print(f"Label {label} found in mesh")
-        mshtl.extract_mesh(os.path.join(heart_folder, meshname), [label], os.path.join(tmp_folder, f'label_{label}'), ifmt='carp_txt')
+        tags_str = f'-tags={label}'
+        mshtl.extract_mesh(os.path.join(heart_folder, meshname), tags_str, os.path.join(tmp_folder, f'label_{label}'), ifmt='carp_txt')
         mshtl.convert(os.path.join(tmp_folder, f'label_{label}'), os.path.join(tmp_folder, f'label_{label}'), ofmt='vtk')
   
 if __name__ == '__main__':

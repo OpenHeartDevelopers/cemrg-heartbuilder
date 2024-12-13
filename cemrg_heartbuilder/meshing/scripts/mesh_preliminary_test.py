@@ -21,10 +21,13 @@ def main(args) :
     base_cmds = BasicCommands(debug=args.debug, log_dir=log_dir)
     base_cmds.set_log_dir(log_dir)
     base_cmds.mymkdir(output_folder)
-    
-    mshtl.extract_surface(f'{meshing_folder}/{meshname}', f'{output_folder}/surface_heart', ofmt='carp_txt')
 
-    mshtl.extract_surface(f'{meshing_folder}/{meshname}', f'{output_folder}/surface_heart', ofmt='vtk')
+    input_mesh = os.path.join(meshing_folder, meshname)
+    output_mesh = os.path.join(output_folder, 'surface_heart')
+    
+    mshtl.extract_surface(input_mesh, output_mesh, ofmt='carp_txt')
+
+    mshtl.extract_surface(input_mesh, output_mesh, ofmt='vtk')
 
     mshtl.extract_unreachable(f'{output_folder}/surface_heart.surfmesh', f'{output_folder}/surface_heart_CC', ofmt='vtk')
 

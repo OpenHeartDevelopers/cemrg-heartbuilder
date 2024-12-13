@@ -37,6 +37,7 @@ class MeshtoolWrapper(CommandRunner) :
             self.logger.info('Simplify topology found')
 
     def extract_mesh(self, msh_path, tags, submsh_path, ifmt='carp_txt') :
+        # tags is a string starting with -tags=
         cmd = f'meshtool extract mesh -msh={msh_path} {tags} -submsh={submsh_path} -ifmt={ifmt}'
         exts = ['elem', 'pts'] if ifmt == 'carp_txt' else ['vtk']
 
@@ -67,8 +68,10 @@ class MeshtoolWrapper(CommandRunner) :
         expected_outputs = [f'{outmsh_path}.{ext}' for ext in exts]
         self.run_command(cmd, expected_outputs)
 
-    def extract_surface(self, msh_path, surf_path, ofmt='vtk') :
+    def extract_surface(self, msh_path, surf_path, ofmt='vtk', op_tag_base='') :
         cmd = f'meshtool extract surface -msh={msh_path} -surf={surf_path} -ofmt={ofmt}'
+        if op_tag_base != '' :
+            cmd += f' -op={op_tag_base}'
         exts = ['pts', 'elem'] if ofmt == 'carp_txt' else ['vtk']
         expected_outputs = [f'{surf_path}.surfmesh.{ext}' for ext in exts]
 
@@ -80,4 +83,8 @@ class MeshtoolWrapper(CommandRunner) :
         # expected_outputs = [f'{submsh_path}.surfmesh.{ext}' for ext in exts]
 
         # self.run_command(cmd, expected_outputs)
+        self.run_command(cmd)
+
+    def map(self, submesh, files_str, outdir, mode_str='m2s') : 
+        cmd = f'meshtool map -submsh={submesh} -files={files_str} -outdir={outdir} -mode={mode_str}'
         self.run_command(cmd)

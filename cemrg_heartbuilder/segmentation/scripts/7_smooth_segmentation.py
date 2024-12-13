@@ -6,6 +6,8 @@ import argparse
 
 from cemrg_heartbuilder.segmentation.parameters import Parameters
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
+from cemrg_heartbuilder.common.config import configure_logging
+logger = configure_logging(log_name=__name__)
 
 DEFAULT_RESOLUTION = 0.15
 DEFAULT_FUZZ = 3.0
@@ -14,8 +16,8 @@ DEFAULT_PADDING = 0
 def parse_smoothing_parameter_str(param, size_vector, default_value):
     parameter = [default_value]*size_vector
     if param:
-        if len(param) == 1:
-            parameter = [param[0]]*size_vector
+        if type(param) is float or type(param) is int:
+            parameter = [param]*size_vector
         elif len(param) == size_vector:
             parameter = param
         else:
@@ -40,7 +42,7 @@ def main(args) :
     outputname = os.path.basename(args.output)
 
     labels_file = args.labels_file 
-    params = Parameters(labels_file=labels_file)
+    params = Parameters(label_file=labels_file)
     params.apply_modifications(getattr(args, 'modify_label', []))
 
     tags = params.get_smoothing_tags_str()
