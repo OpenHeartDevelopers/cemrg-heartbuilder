@@ -1,0 +1,35 @@
+[tool.poetry]
+name = "cemrg-heartbuilder"
+version = "0.1.0"
+description = ""
+authors = ["Your Name <you@example.com>"]
+readme = "README.md"
+packages = [{include = "cemrg_heartbuilder"}]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+vtk = "^9.2.6"
+numpy = "^2.2.0"
+pyvista = "^0.44.2"
+scipy = "^1.14.1"
+simpleitk = "^2.4.0"
+h5py = "^3.12.1"
+img = "^2.5"
+joblib = "^1.4.2"
+matplotlib = "^3.9.3"
+meshio = "^5.3.5"
+pynrrd = "^1.1.1"
+pandas = "^2.2.3"
+pydicom = "^3.0.1"
+pygeodesic = "^0.1.11"
+pylab-sdk = "^1.7.2"
+sets = "^0.3.2"
+tqdm = "^4.67.1"
+trimesh = "^4.5.3"
+nibabel = "^5.3.2"
+scikit-image = "^0.24.0"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

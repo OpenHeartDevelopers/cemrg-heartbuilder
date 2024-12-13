@@ -1,0 +1,10 @@
+# Activate the conda environment
+conda activate cemrg-heartbuilder
+
+# Get the absolute path of the script's directory
+SCRIPT_DIR=/Users/josealonsosolis-lemus/dev/python/cemrg-heartbuilder
+
+# Add the script directory to PYTHONPATH
+export PYTHONPATH=$PYTHONPATH:$SCRIPT_DIR
+
+echo "Environment activated and PYTHONPATH set to $SCRIPT_DIR."
