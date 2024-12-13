@@ -10,6 +10,7 @@ __pycache__/
 .venv/
 poetry.lock
 *.envrc
+CEMRG_HEARTBUILDER_SETUP
 
 # OS-specific files
 .DS_Store
