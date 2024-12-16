@@ -77,12 +77,11 @@ class MeshtoolWrapper(CommandRunner) :
 
         self.run_command(cmd, expected_outputs)
     
-    def extract_unreachable(self, msh_path, submsh_path, ofmt='vtk') :
+    def extract_unreachable(self, msh_path, submsh_path, ofmt='vtk', ifmt='') :
         cmd = f'meshtool extract unreachable -msh={msh_path} -submsh={submsh_path} -ofmt={ofmt}'
-        # exts = ['pts', 'elem'] if ofmt == 'carp_txt' else ['vtk']
-        # expected_outputs = [f'{submsh_path}.surfmesh.{ext}' for ext in exts]
-
-        # self.run_command(cmd, expected_outputs)
+        if ifmt != '' :
+            cmd += f' -ifmt={ifmt}'
+        
         self.run_command(cmd)
 
     def map(self, submesh, files_str, outdir, mode_str='m2s') : 

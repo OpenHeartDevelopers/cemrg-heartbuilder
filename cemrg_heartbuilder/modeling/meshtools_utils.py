@@ -4,7 +4,7 @@ import numpy as np
 import copy
 import meshio
 
-# from cemrg_heartbuilder.modeling.file_utils import *
+from cemrg_heartbuilder.modeling.file_utils import read_nod_eidx, write_surf_caroline
 from cemrg_heartbuilder.modeling.distance_utils import *
 from cemrg_heartbuilder.modeling.mesh_utils import *
 from cemrg_heartbuilder.common.ioutils import BasicCommands
@@ -93,12 +93,9 @@ def map_wrapper(submesh, files_str, outdir, mode_str='m2s', to_print=True) :
 	mshtl.set_log_dir(log_dir)
 	mshtl.map(submesh, files_str, outdir, mode_str)
 
-# start here!
 
-def meshtool_extract_biatrial(meshname,
-							  output_folder,
-							  tags_setup,
-							  overwrite=False):
+
+def meshtool_extract_biatrial(meshname, output_folder, tags_setup, overwrite=False):
 	
 	process_bool = True
 	if os.path.exists(os.path.join(output_folder,'biatrial/biatrial.pts')) and not overwrite:
@@ -111,9 +108,7 @@ def meshtool_extract_biatrial(meshname,
 		logger.info("Extracting biatrial mesh...")
 		extract_mesh_wrapper(meshname, os.path.join(output_folder, "biatrial/biatrial"), tags_list_string, to_print=True)
 
-def meshtool_extract_LA(output_folder,
-						tags_setup,
-						overwrite=False):
+def meshtool_extract_LA(output_folder, tags_setup, overwrite=False):
 
 	do = True
 	if os.path.exists(os.path.join(output_folder, 'la/la.pts')) and not overwrite:
@@ -126,9 +121,7 @@ def meshtool_extract_LA(output_folder,
 		logger.info("Extracting LA mesh from biatrial...")	
 		extract_mesh_wrapper(os.path.join(output_folder, "biatrial/biatrial"), os.path.join(output_folder, "la/la"), tags_list_string)	
 
-def meshtool_extract_RA(output_folder,
-						tags_setup,
-						overwrite=False):
+def meshtool_extract_RA(output_folder, tags_setup, overwrite=False):
 
 	do = True
 	if os.path.exists(output_folder+'/ra/ra.pts') and not overwrite:
@@ -141,16 +134,22 @@ def meshtool_extract_RA(output_folder,
 		logger.info("Extracting RA mesh from biatrial...")
 		extract_mesh_wrapper(os.path.join(output_folder, "biatrial/biatrial"), os.path.join(output_folder, "ra/ra"), tags_list_string)
 
-def meshtool_extract_surfaces(meshname,
-		 					  output_folder,
-		 					  tags_setup,
-		 					  export_sup_inf=False,
-		 					  rm_vv_from_aa=False,
-		 					  surface="epi"):
+def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_inf=False, rm_vv_from_aa=False, surface="epi"):
 	
 	def extract_surface(surf, tag_init, tag_end, conn=":"):
 		""" Creates meshtool commands from function inputs """
 		return f"meshtool extract surface -msh={meshname} -surf={output_folder}/tmp/{surf} -op={tag_init}{conn}{tag_end} -ofmt=vtk"
+	
+	log_dir = os.path.join(output_folder, 'logs')
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(log_dir)
+
+	bcmd = BasicCommands()
+
+	tmp_folder = os.path.join(output_folder, "tmp")
+	bcmd.mymkdir(tmp_folder)
+
+	TMP = lambda x : os.path.join(tmp_folder, x)
 
 	tag_la_string = get_tags_from_setup(tags_setup,["LA"])
 	tag_ra_string = get_tags_from_setup(tags_setup,["RA"])
@@ -175,7 +174,6 @@ def meshtool_extract_surfaces(meshname,
 	tag_lv_string = get_tags_from_setup(tags_setup,["LV"])
 	tag_rv_string = get_tags_from_setup(tags_setup,["RV"])
 
-	os.system(f"mkdir -p {output_folder}/tmp")
 
 	surf_params = [
 		("mitral", "Extracting mitral ring...", tag_mv_string),
@@ -185,7 +183,8 @@ def meshtool_extract_surfaces(meshname,
 
 	for surf_type, msg, my_tag_end in surf_params:
 		logger.info(msg)
-		os.system(extract_surface(surf_type, tag_la_string, my_tag_end))
+		mshtl.extract_surface(meshname, TMP(surf_type), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+		# os.system(extract_surface(surf_type, tag_la_string, my_tag_end))
 
 
 	if export_sup_inf:
@@ -206,10 +205,12 @@ def meshtool_extract_surfaces(meshname,
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			os.system(extract_surface(surf, tag_la_string, my_tag_end))
+			mshtl.extract_surface(meshname, TMP(surf), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+			# os.system(extract_surface(surf, tag_la_string, my_tag_end))
 
 	logger.info("Extracting PV planes...")
-	os.system(extract_surface("pv_planes", tag_la_string, tag_pv_planes_string))
+	mshtl.extract_surface(meshname, TMP("pv_planes"), f'{tag_la_string}:{tag_pv_planes_string}', ofmt_str='vtk')
+	# os.system(extract_surface("pv_planes", tag_la_string, tag_pv_planes_string))
 
 	if export_sup_inf and surface=="endo":
 
@@ -232,10 +233,12 @@ def meshtool_extract_surfaces(meshname,
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			os.system(extract_surface(surf, tag_la_string, my_tag_end))
+			mshtl.extract_surface(meshname, TMP(surf), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+			# os.system(extract_surface(surf, tag_la_string, my_tag_end))
 	
 	logger.info("Extracting LA surface...")
-	os.system(extract_surface("la", tag_la_string, tag_la_rm_string, conn="-"))
+	mshtl.extract_surface(meshname, TMP("la"), f'{tag_la_string}-{tag_la_rm_string}', ofmt_str='vtk')
+	# os.system(extract_surface("la", tag_la_string, tag_la_rm_string, conn="-"))
 
 	surf_params = [
 		("la_lv", "Extracting LA and LV intersection...", tag_la_string, tag_lv_string),
@@ -246,7 +249,8 @@ def meshtool_extract_surfaces(meshname,
 
 	for surf, msg, my_tag_init, my_tag_end in surf_params:
 		logger.info(msg)
-		os.system(extract_surface(surf, my_tag_init, my_tag_end))
+		mshtl.extract_surface(meshname, TMP(surf), f'{my_tag_init}:{my_tag_end}', ofmt_str='vtk')
+		# os.system(extract_surface(surf, my_tag_init, my_tag_end))
 
 
 	if surface=="endo":
@@ -264,7 +268,8 @@ def meshtool_extract_surfaces(meshname,
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			os.system(extract_surface(surf, tag_ra_string, my_tag_end))
+			mshtl.extract_surface(meshname, TMP(surf), f'{tag_ra_string}:{my_tag_end}', ofmt_str='vtk')
+			# os.system(extract_surface(surf, tag_ra_string, my_tag_end))
 
 	surf_params = [
 		("pv_planes", "Extracting PV planes...", tag_la_string, tag_pv_planes_string, ":"),
@@ -275,22 +280,25 @@ def meshtool_extract_surfaces(meshname,
 
 	for surf, msg, my_tag_init, my_tag_end, my_conn in surf_params:
 		logger.info(msg)
-		os.system(extract_surface(surf, my_tag_init, my_tag_end, conn=my_conn))
+		mshtl.extract_surface(meshname, TMP(surf), f'{my_tag_init}{my_conn}{my_tag_end}', ofmt_str='vtk')
 
 	logger.info("Extracting LA surface connected components...")
-	os.system(f"meshtool extract unreachable -msh={output_folder}/tmp/la.surfmesh.vtk -submsh={output_folder}/tmp/la_cc -ofmt=carp_txt")
+	mshtl.extract_unreachable(TMP("la.surfmesh.vtk"), TMP('la_cc'), ofmt='carp_txt')
+	mshtl.extract_unreachable(TMP("la.surfmesh.vtk"), TMP('la_cc'), ofmt='vtk')
+	# os.system(f"meshtool extract unreachable -msh={output_folder}/tmp/la.surfmesh.vtk -submsh={output_folder}/tmp/la_cc -ofmt=carp_txt")
 
 	logger.info("Extracting RA surface connected components...")
-	os.system(f"meshtool extract unreachable -msh={output_folder}/tmp/ra.surfmesh.vtk -submsh={output_folder}/tmp/ra_cc -ofmt=carp_txt")
+	mshtl.extract_unreachable(TMP("ra.surfmesh.vtk"), TMP('ra_cc'), ofmt='carp_txt')
+	# os.system(f"meshtool extract unreachable -msh={output_folder}/tmp/ra.surfmesh.vtk -submsh={output_folder}/tmp/ra_cc -ofmt=carp_txt")
 
 	# Finish extraction of labels, moving on to the next step			
 	def id_and_save_endo_epi(cc_list, atrium : str) : 
-		tmp_folder = os.path.join(output_folder, "tmp")
-		pts0 = read_pts(os.path.join(tmp_folder, f"{cc_list[0]}.pts"))
-		surf0 = read_elem(os.path.join(tmp_folder, f"{cc_list[0]}.elem") ,el_type="Tr",tags=False)
+		
+		pts0 = read_pts(TMP(f"{cc_list[0]}.pts"))
+		surf0 = read_elem(TMP(f"{cc_list[0]}.elem") ,el_type="Tr",tags=False)
 
-		pts1 = read_pts(os.path.join(tmp_folder, f"{cc_list[1]}.pts"))
-		surf1 = read_elem(os.path.join(tmp_folder, f"{cc_list[1]}.elem"), el_type="Tr",tags=False)
+		pts1 = read_pts(TMP(f"{cc_list[1]}.pts"))
+		surf1 = read_elem(TMP(f"{cc_list[1]}.elem"), el_type="Tr",tags=False)
 
 		cog0 = np.mean(pts0,axis=0)
 		is_outward = np.zeros((surf0.shape[0],),dtype=int)
@@ -323,8 +331,8 @@ def meshtool_extract_surfaces(meshname,
 		logger.info(f'Renaming {atrium.upper()} connected components...')
 		formats = ["nod","eidx","elem","lon","pts"]
 		for f in formats:
-			mymv(os.path.join(tmp_folder, f"{cc_list[endo]}.{f}"), os.path.join(tmp_folder, f"{atrium.lower()}_endo.{f}"))
-			mymv(os.path.join(tmp_folder, f"{cc_list[epi]}.{f}"), os.path.join(tmp_folder, f"{atrium.lower()}_epi.{f}"))
+			bcmd.mymv(TMP(f"{cc_list[endo]}.{f}"), TMP(f"{atrium.lower()}_endo.{f}"))
+			bcmd.mymv(TMP(f"{cc_list[epi]}.{f}"), TMP(f"{atrium.lower()}_epi.{f}"))
 	
 	tmp_files = os.listdir(os.path.join(output_folder, "tmp"))
 	la_cc = find_and_append(tmp_files, "la_cc")
@@ -393,10 +401,7 @@ def export_LA_vtk_msh(output_folder,
 
 	msh.write(os.path.join(output_folder,"la/la_tag.vtu"))
 
-def export_vtk_meshes_caroline(output_folder,
-							   raa_apex_file=None,
-							   scale_factor=1.0,
-							   surface="epi"):
+def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1.0, surface="epi"):
 
 	tets = read_elem(os.path.join(output_folder,"la/la.elem"),el_type="Tt",tags=False)
 	pts = read_pts(os.path.join(output_folder,"la/la.pts"))
@@ -477,20 +482,22 @@ def export_vtk_meshes_caroline(output_folder,
 		'RA_epi' : [f"ra/{fn}" for fn in ['prodRaLandmarks.txt','prodRaRegion.txt']]
 	}
 
+	bcmd = BasicCommands()
+	log_dir = os.path.join(output_folder, 'logs')
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(log_dir)
+
 	for key in landmarks_dic.keys(): 
-		mymkdir(os.path.join(output_folder,key), full_path=True)
+		bcmd.mymkdir(os.path.join(output_folder,key), full_path=True)
 		for fn in landmarks_dic[key] : 
-			mycp(os.path.join(output_folder,fn), os.path.join(output_folder,f"{key}/"))
+			bcmd.mycp(os.path.join(output_folder,fn), os.path.join(output_folder,f"{key}/"))
 
 	for a in ["la","ra"]:
 		for l in ["endo","epi"]:
-			os.system(f"meshtool convert -imsh={output_folder}/tmp/{a}_{l} -ofmt=vtk_polydata -omsh={output_folder}/{a.upper()}_{l}/{a.upper()}_{l}")
+			mshtl.convert(f"{output_folder}/tmp/{a}_{l}", f"{output_folder}/{a.upper()}_{l}/{a.upper()}_{l}", ifmt='', ofmt='vtk_polydata')
+			# os.system(f"meshtool convert -imsh={output_folder}/tmp/{a}_{l} -ofmt=vtk_polydata -omsh={output_folder}/{a.upper()}_{l}/{a.upper()}_{l}")
 
-def recompute_raa_base(output_folder,
-					   raa_apex_file,
-					   landmarks_file,
-					   scale=1.0,
-					   surface="epi"):
+def recompute_raa_base(output_folder, raa_apex_file, landmarks_file, scale=1.0, surface="epi"):
 	
 	if os.path.exists(raa_apex_file):
 			landmarks_raa_apex = np.loadtxt(raa_apex_file)
@@ -504,15 +511,12 @@ def recompute_raa_base(output_folder,
 	region_landmarks[-2:,:] = region_landmarks_raa
 	np.savetxt(landmarks_file,region_landmarks*scale,delimiter=',')
 
-def scale_landmarks(landmarks_file,
-					scale=1.0):
+def scale_landmarks(landmarks_file, scale=1.0):
 
 	landmarks = np.loadtxt(landmarks_file,dtype=float,delimiter=',')
 	np.savetxt(landmarks_file,landmarks*scale,delimiter=',')
 
-def export_RA_vtk_msh(output_folder,
-					  tags_setup,
-					  r_geodesic=1000.0):
+def export_RA_vtk_msh(output_folder, tags_setup, r_geodesic=1000.0):
 
 	tets = read_elem(os.path.join(output_folder, "ra/ra.elem"),el_type="Tt",tags=False)
 	pts = read_pts(os.path.join(output_folder, "ra/ra.pts"))
@@ -589,8 +593,14 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
 	tags_list_vent_string = get_tags_from_setup(input_tags, ["LV","RV"])
 	tags_list_VPs_string = get_tags_from_setup(input_tags, ["MV","TV","AV","PV", "PArt"])
 
+	log_dir = os.path.join(surf_folder, 'logs')
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(log_dir)
+
 	extract_surface_wrapper(mesh, f"{surf_folder}/tmp/epi_endo", f"{tags_list_vent_string}-{tags_list_VPs_string}")
-	os.system(f"meshtool extract unreachable -msh={surf_folder}/tmp/epi_endo.surfmesh -ifmt=vtk -ofmt=vtk -ofmt=carp_txt -submsh={surf_folder}/tmp/epi_endo_CC")
+	mshtl.extract_unreachable(f"{surf_folder}/tmp/epi_endo.surfmesh", f"{surf_folder}/tmp/epi_endo_CC", ofmt='carp_txt')
+	mshtl.extract_unreachable(f"{surf_folder}/tmp/epi_endo.surfmesh", f"{surf_folder}/tmp/epi_endo_CC", ofmt='vtk')
+	# os.system(f"meshtool extract unreachable -msh={surf_folder}/tmp/epi_endo.surfmesh -ifmt=vtk -ofmt=vtk -ofmt=carp_txt -submsh={surf_folder}/tmp/epi_endo_CC")
 	
 	tmp_folder = os.path.join(surf_folder, "tmp")
 	tmp_files = os.listdir(tmp_folder)
@@ -752,17 +762,25 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
 	print('Renaming connected components...')
 	formats = ["nod","eidx","elem","lon","pts"]
 	pairs = [(epi, "epi"), (lv_endo, "lvendo"), (rv_endo, "rvendo")]
+	bcmd = BasicCommands()
 	for f in formats:
 		for ix, name in pairs:
-			mymv(os.path.join(tmp_folder, f"{epi_endo_CC[ix]}.{f}"), os.path.join(tmp_folder, f"myocardium.{name}.{f}"))
+			bcmd.mymv(os.path.join(tmp_folder, f"{epi_endo_CC[ix]}.{f}"), os.path.join(tmp_folder, f"myocardium.{name}.{f}"))
 
 def meshtool_extract_septum(mesh,surf_folder,input_tags):
+
+	bcmd = BasicCommands()
+	log_dir = os.path.join(surf_folder, 'logs')
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(log_dir)
 
 	tags_list_lv_string = get_tags_from_setup(input_tags, ["LV"])
 	tags_list_remove_string = get_tags_from_setup(input_tags, ["RV","RA","PArt"])
 
 	extract_surface_wrapper(mesh, os.path.join(surf_folder,"tmp/myocardium.rvsept"), f"{tags_list_lv_string}-{tags_list_remove_string}")
-	os.system(f"meshtool extract unreachable -msh={surf_folder}/tmp/myocardium.rvsept.surfmesh -ifmt=vtk -ofmt=vtk -ofmt=carp_txt -submsh={surf_folder}/tmp/myocardium.rvsept_CC")
+	mshtl.extract_unreachable(f"{surf_folder}/tmp/myocardium.rvsept.surfmesh", f"{surf_folder}/tmp/myocardium.rvsept_CC", ofmt='carp_txt', ifmt='vtk')
+	mshtl.extract_unreachable(f"{surf_folder}/tmp/myocardium.rvsept.surfmesh", f"{surf_folder}/tmp/myocardium.rvsept_CC", ofmt='vtk', ifmt='vtk')
+	# os.system(f"meshtool extract unreachable -msh={surf_folder}/tmp/myocardium.rvsept.surfmesh -ifmt=vtk -ofmt=vtk -ofmt=carp_txt -submsh={surf_folder}/tmp/myocardium.rvsept_CC")
 
 	tmp_files = os.listdir(os.path.join(surf_folder, "tmp"))
 	rvsept_CC = find_and_append(tmp_files, "myocardium.rvsept_CC")
@@ -786,8 +804,8 @@ def meshtool_extract_septum(mesh,surf_folder,input_tags):
 	print('Renaming connected components...')
 	formats = ["nod","eidx","elem","lon","pts"]
 	for f in formats:
-		mymv(os.path.join(surf_folder, "tmp", f"{rvsept_CC[0]}.{f}"), os.path.join(surf_folder, "tmp", f"lvepi.{f}"))
-		mymv(os.path.join(surf_folder, "tmp", f"{rvsept_CC[1]}.{f}"), os.path.join(surf_folder, "tmp", f"myocardium.rvsept.{f}"))
+		bcmd.mymv(os.path.join(surf_folder, "tmp", f"{rvsept_CC[0]}.{f}"), os.path.join(surf_folder, "tmp", f"lvepi.{f}"))
+		bcmd.mymv(os.path.join(surf_folder, "tmp", f"{rvsept_CC[1]}.{f}"), os.path.join(surf_folder, "tmp", f"myocardium.rvsept.{f}"))
 	
 def meshtool_extract_la_base(mesh,surf_folder,input_tags):
 
