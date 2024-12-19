@@ -391,8 +391,7 @@ class CarpWrapper(CommandRunner):
 
         cp_files = [
             (uacp(f'{atrium}/{atrium}.nod'), uacp(f'{atrium}/{atrium}_fibres_l_sheet.nod')), 
-            (uacp(f'{atrium}/{atrium}.eidx'), uacp(f'{atrium}/{atrium}_fibres_l_sheet.eidx')), 
-            
+            (uacp(f'{atrium}/{atrium}.eidx'), uacp(f'{atrium}/{atrium}_fibres_l_sheet.eidx')),   
         ]
 
         ## start here
