@@ -1,5 +1,4 @@
 import os
-import json 
 import platform 
 import logging 
 import numpy as np 
@@ -36,9 +35,10 @@ class MeshtoolWrapper(CommandRunner) :
             self.simplify_topology_available = True
             self.logger.info('Simplify topology found')
 
-    def extract_mesh(self, msh_path, tags, submsh_path, ifmt='carp_txt') :
+    def extract_mesh(self, msh_path, tags, submsh_path, ifmt='carp_txt', normalise=False) :
         # tags is a string starting with -tags=
         cmd = f'meshtool extract mesh -msh={msh_path} {tags} -submsh={submsh_path} -ifmt={ifmt}'
+        cmd += ' -norm' if normalise else ''
         exts = ['elem', 'pts'] if ifmt == 'carp_txt' else ['vtk']
 
         expected_outputs = [f'{submsh_path}.{ext}' for ext in exts]
@@ -78,7 +78,14 @@ class MeshtoolWrapper(CommandRunner) :
         self.run_command(cmd, expected_outputs)
     
     def extract_unreachable(self, msh_path, submsh_path, ofmt='vtk', ifmt='') :
-        cmd = f'meshtool extract unreachable -msh={msh_path} -submsh={submsh_path} -ofmt={ofmt}'
+        cmd = f'meshtool extract unreachable -msh={msh_path} -submsh={submsh_path} '
+        if type(ofmt) == list :
+            cmd_append = ' '.join([f'-ofmt={fmt}' for fmt in ofmt])
+        else :
+            cmd_append = f' -ofmt={ofmt}'
+
+        cmd += cmd_append
+            
         if ifmt != '' :
             cmd += f' -ifmt={ifmt}'
         
@@ -87,3 +94,35 @@ class MeshtoolWrapper(CommandRunner) :
     def map(self, submesh, files_str, outdir, mode_str='m2s') : 
         cmd = f'meshtool map -submsh={submesh} -files={files_str} -outdir={outdir} -mode={mode_str}'
         self.run_command(cmd)
+
+    def interpolate(self, type_str, omsh, idat, odat) : 
+        if type_str not in ['node2elem', 'elem2node'] :
+            self.logger.error('Invalid interpolation type')
+            return
+        
+        cmd = f'meshtool interpolate -type={type_str} -imsh={omsh} -idat={idat} -odat={odat}'
+        self.run_command(cmd, [odat])
+
+    def interpolate_node2elem(self, omsh, idat, odat) :
+        self.interpolate('node2elem', omsh, idat, odat)
+
+    def interpolate_elem2node(self, omsh, idat, odat) :
+        self.interpolate('elem2node', omsh, idat, odat)
+
+    def insert_data(self, msh, submsh, submsh_data, odat, mode) : 
+        cmd = f'meshtool insert data -msh={msh} -submsh={submsh} -submsh_data={submsh_data} -odat={odat} -mode={mode}'
+        self.run_command(cmd)
+
+    def insert_meshdata(self, msh, imsh, op, outmsh) : 
+        cmd = f'meshtool insert meshdata -msh={msh} -imsh={imsh} -op={op} -outmsh={outmsh}'
+        self.run_command(cmd) 
+
+    def insert_submesh(self, msh, submsh, outmsh, ofmt) : 
+        cmd = f'meshtool insert mesh -msh={msh} -submsh={submsh} -outmsh={outmsh} -ofmt={ofmt}'
+        exts = ['pts', 'elem'] if ofmt == 'carp_txt' else ['vtk']
+
+        self.run_command(cmd, [f'{outmsh}.{ext}' for ext in exts])
+
+    def generate_fibres(self, msh, op, outmsh) : 
+        cmd = f'meshtool generate fibres -msh={msh} -op={op} -outmsh={outmsh}'
+        self.run_command(cmd, [f'{outmsh}.vtk'])

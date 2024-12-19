@@ -7,9 +7,13 @@ import subprocess
 import cemrg_heartbuilder.modeling.file_utils as fu
 import cemrg_heartbuilder.modeling.meshtools_utils as mu
 import cemrg_heartbuilder.modeling.mesh_utils as mmu
+import cemrg_heartbuilder.modeling.linalg_utils as lau
 from cemrg_heartbuilder.modeling.process_handler import correct_fibres
+from cemrg_heartbuilder.common.json_utils import load_json, save_json
 
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
+from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
+from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.config import configure_logging, DEFAULT_LOG_DIR
 milog = configure_logging(log_name=__name__) 
 
@@ -36,6 +40,8 @@ class CarpWrapper(CommandRunner):
         _heart_folder = heart_folder
         _angles = FIBRE_ANGLES
         _debug = False
+        bcmd = BasicCommands()
+        mw = MeshtoolWrapper()
     
     # helper functions 
     def HEART(self, folder):
@@ -60,14 +66,21 @@ class CarpWrapper(CommandRunner):
 
     def set_fibres_angles(self, angles:dict):
         self._angles = angles
+
+    def set_log_dir(self, log_dir):
+        super().set_log_dir(log_dir)
+        self.mw.set_log_dir(log_dir)
     
     def set_fibres_angles(self, alpha_endo, alpha_epi, beta_endo, beta_epi):
         self._angles = {
-            'alpha_endo' : alpha_endo,
-            'alpha_epi' : alpha_epi,
-            'beta_endo' : beta_endo,
-            'beta_epi' : beta_epi
+            'alpha_endo' : f'{alpha_endo}',
+            'alpha_epi' : f'{alpha_epi}',
+            'beta_endo' : f'{beta_endo}',
+            'beta_epi' : f'{beta_epi}'
         }
+    
+    def get_fibres_angles_dict(self) :
+        return self._angles
 
     def set_fch_meshname(self, name):
         self.fch_meshname = name
@@ -88,11 +101,12 @@ class CarpWrapper(CommandRunner):
 
         self.run_command(cmd)
 
-    def w_GlVTKConvert(self, meshname:str, nodedata_list:list, elemdata_list:list, output:str, trim_names = True):
+    def w_GlVTKConvert(self, meshname:str, nodedata_list:list, elemdata_list:list, output:str, trim_names = True, out_fmt=''):
         nodedata = ' -n '.join([n for n in nodedata_list])
         elemdata = ' -e '.join([e for e in elemdata_list])
+        outfmt = f' -F {out_fmt}' if out_fmt else ''
 
-        cmd = f'GlVTKConvert -m {meshname} {nodedata} {elemdata} -o {output}'
+        cmd = f'GlVTKConvert -m {meshname} {nodedata} {elemdata} {outfmt} -o {output}'
         cmd += ' --trim-names' if trim_names else ''
 
         self.run_command(cmd)
@@ -103,8 +117,8 @@ class CarpWrapper(CommandRunner):
 
         self.run_command(cmd)
 
-    def w_GlElemCenters(self, meshname:str, output:str):
-        cmd = f'GlElemCenters -m {meshname} -o {output}'
+    def w_GlElemCenters(self, meshname:str, output:str, fmt='0', pstrat='0'):
+        cmd = f'GlElemCenters -m {meshname} -f {fmt} -p {pstrat} -o {output}'
 
         self.run_command(cmd)
 
@@ -125,7 +139,7 @@ class CarpWrapper(CommandRunner):
         model_name = self.SURF_FOLDER('BiV/BiV')
         odir = self.SURF_FOLDER('BiV/uvc/')
         
-        fu.mycp(os.path.join(etags, 'etags.sh'), biv_etags)
+        self.bcmd.mycp(os.path.join(etags, 'etags.sh'), biv_etags)
         self.w_mguvc(model_name, 'biv', 'biv', NP, biv_etags, odir, laplace_solution=True)
 
         ndata_list = ['BiV/uvc/BiV.uvc_phi.dat', 'BiV/uvc/BiV.uvc_z.dat', 'BiV/uvc/BiV.uvc_ven.dat', 'BiV/uvc/BiV.uvc_rho.dat']
@@ -143,7 +157,7 @@ class CarpWrapper(CommandRunner):
         model_name = self.SURF_FOLDER_LA('la/la')
         odir = self.SURF_FOLDER_LA('la/uvc/')
 
-        fu.mycp(os.path.join(etags, 'etags_la.sh'), la_etags)
+        self.bcmd.mycp(os.path.join(etags, 'etags_la.sh'), la_etags)
         self.w_mguvc(model_name, 'lv', 'lv', NP, la_etags, odir, laplace_solution=True, id='$MESH/UVC_ek')
 
         ndata_list = ['la/uvc/la.uvc_phi.dat', 'la/uvc/la.uvc_z.dat', 'la/uvc/la.uvc_ven.dat', 'la/uvc/la.uvc_rho.dat']
@@ -156,7 +170,7 @@ class CarpWrapper(CommandRunner):
         model_name = self.SURF_FOLDER_RA('ra/ra')
         odir = self.SURF_FOLDER_RA('ra/uvc/')
 
-        fu.mycp(os.path.join(etags, 'etags_ra.sh'), ra_etags)
+        self.bcmd.mycp(os.path.join(etags, 'etags_ra.sh'), ra_etags)
         self.w_mguvc(model_name, 'lv', 'lv', NP, ra_etags, output_name, laplace_solution=True, id='$MESH/UVC_ek')
 
         ndata_list = ['ra/uvc/ra.uvc_phi.dat', 'ra/uvc/ra.uvc_z.dat', 'ra/uvc/ra.uvc_ven.dat', 'ra/uvc/ra.uvc_rho.dat']
@@ -180,7 +194,7 @@ class CarpWrapper(CommandRunner):
         self.w_GlRuleFibres(meshname, uvc_apba, uvc_endoepi, uvc_lv, uvc_rv, output, angles_dict, type='biv')
 
         milog.info("## Substituted biv.lon with new fibres ##")
-        fu.mycp(output, MSHPATH('BiV.lon'))
+        self.bcmd.mycp(output, MSHPATH('BiV.lon'))
 
         milog.info("## Generating elements centres ##")
         output = MSHPATH('BiV_elem_centres.pts')
@@ -190,22 +204,22 @@ class CarpWrapper(CommandRunner):
         correct_fibres(meshname)
 
         milog.info("## Substituted biv.lon with new fibres ##")
-        fu.mycp(MSHPATH('BiV_corrected.lon'), MSHPATH('BiV.lon'))
+        self.bcmd.mycp(MSHPATH('BiV_corrected.lon'), MSHPATH('BiV.lon'))
 
         milog.info("## Converting for visualisation with Paraview ##")
-        mu.convert_to_vtk(meshname, f'{MSHPATH("BiV_fibres")}')
+        self.mw.convert(meshname, f'{MSHPATH("BiV_fibres")}', ofmt='vtk')
 
         milog.info('## Copying myocardium mesh into surfaces folder ##') 
         original_mesh_files = self.HEART('meshing/myocardium_OUT/myocardium.*') 
-        fu.mycp(original_mesh_files, fch_path) 
+        self.bcmd.mycp(original_mesh_files, fch_path) 
 
         milog.info('## Inserting in submesh ##')
         gen_fibres_mesh = os.path.join(fch_path, fch_name)
         self.set_fch_meshname(f'{fch_name}_bayer')
         inserted_mesh = os.path.join(fch_path, self.get_meshname_fibres(self.fch_meshname))
-        mu.generate_fibres(gen_fibres_mesh, 2, gen_fibres_mesh)
-        mu.insert_submesh(gen_fibres_mesh, meshname, inserted_mesh, 'carp_txt')
-        mu.convert(inserted_mesh, 'carp_txt', inserted_mesh, 'vtk_bin')
+        self.mw.generate_fibres(gen_fibres_mesh, 2, gen_fibres_mesh)
+        self.mw.insert_submesh(gen_fibres_mesh, meshname, inserted_mesh, 'carp_txt')
+        self.mw.convert(inserted_mesh, inserted_mesh, 'carp_txt', 'vtk_bin')
 
         milog.info('## Done ##')
 
@@ -218,11 +232,11 @@ class CarpWrapper(CommandRunner):
         LA_FOLDER = OUTD('la')
         RA_FOLDER = OUTD('ra')
 
-        fu.mymkdir(BI_FOLDER)
-        fu.mymkdir(LA_FOLDER)
-        fu.mymkdir(RA_FOLDER)
+        self.bcmd.mymkdir(BI_FOLDER)
+        self.bcmd.mymkdir(LA_FOLDER)
+        self.bcmd.mymkdir(RA_FOLDER)
 
-        input_tags = fu.load_json(input_tags_file)
+        input_tags = load_json(input_tags_file)
 
         mu.meshtool_extract_biatrial(meshname, outdir, input_tags)
         mu.meshtool_extract_LA(outdir, input_tags)
@@ -231,9 +245,9 @@ class CarpWrapper(CommandRunner):
 
         mu.export_vtk_meshes_caroline(outdir, raa_apex_file=None, surface=surface)
 
-        fu.mymkdir(OUTD('Landmarks'))
-        fu.mymkdir(OUTD('Landmarks/LA'))
-        fu.mymkdir(OUTD('Landmarks/RA'))
+        self.bcmd.mymkdir(OUTD('Landmarks'))
+        self.bcmd.mymkdir(OUTD('Landmarks/LA'))
+        self.bcmd.mymkdir(OUTD('Landmarks/RA'))
 
         cp_files = [
             (OUTD("/LA_epi/prodLaLandmarks.txt"), OUTD("/Landmarks/LA/prodRaLandmarks.txt")),
@@ -243,9 +257,9 @@ class CarpWrapper(CommandRunner):
         ]
 
         for src, dst in cp_files:
-            fu.mycp(src, dst)
+            self.bcmd.mycp(src, dst)
 
-        fu.myrm(os.path.join(outdir, 'tmp'))
+        self.bcmd.myrm(os.path.join(outdir, 'tmp'))
 
         mu.recompute_raa_base(outdir, raa_apex, OUTD('RA_epi/prodRaRegion.txt'), scale=0.001, surface=surface)
         mu.scale_landmarks(OUTD('RA_epi/prodRaLandmarks.txt'), scale=0.001)
@@ -265,9 +279,9 @@ class CarpWrapper(CommandRunner):
         ]
 
         for src, dst in cp_files:
-            fu.mycp(src, dst)
+            self.bcmd.mycp(src, dst)
 
-        fu.myrm(os.path.join(outdir, 'tmp'))
+        self.bcmd.myrm(os.path.join(outdir, 'tmp'))
 
         convert_list = [
             (OUTD('LA_endo/LA_endo.vtk'), OUTD('LA_endo/LA_only')),
@@ -277,7 +291,7 @@ class CarpWrapper(CommandRunner):
         ]
 
         for msh_vtk, msh_carp in convert_list:
-            mu.convert(msh_vtk, '', msh_carp, 'carp_txt')
+            self.mw.convert(msh_vtk, msh_carp, 'vtk', 'carp_txt')
 
         milog.info('## Done ##')
 
@@ -355,13 +369,13 @@ class CarpWrapper(CommandRunner):
         msh_rot_axes = f'{meshname}_rotation_axes.lon'
         msh_sheet = f'{outmeshname}_sheet'
         mmu.find_transmural_direction(meshname, meshname_uac, meshname_elem_centers, meshname_uac_elem_centers, msh_transmural)
-        mmu.find_rotation_axes(outmsh_ext, msh_transmural, msh_rot_axes)
-        mmu.make_sheet_orthogonal(outmsh_ext, msh_transmural, msh_rot_axes, f'{msh_sheet}.lon')
+        lau.find_rotation_axes(outmsh_ext, msh_transmural, msh_rot_axes)
+        lau.make_sheet_orthogonal(outmsh_ext, msh_transmural, msh_rot_axes, f'{msh_sheet}.lon')
 
         milog.info('## Converting to VTK for visualization ##')
-        fu.mycp(f'{meshname}.elem', f'{msh_sheet}.elem')
-        fu.mycp(f'{meshname}.pts', f'{msh_sheet}.pts')
-        mu.convert_to_vtk(f'{msh_sheet}', f'{msh_sheet}')
+        self.bcmd.mycp(f'{meshname}.elem', f'{msh_sheet}.elem')
+        self.bcmd.mycp(f'{meshname}.pts', f'{msh_sheet}.pts')
+        self.mw.convert(f'{msh_sheet}', f'{msh_sheet}', '', 'vtk')
 
         milog.info('## Done ##')
 

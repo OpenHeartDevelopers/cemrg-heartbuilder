@@ -1,6 +1,5 @@
 import numpy as np
 import copy
-import json
 import meshio
 import vtk
 import os
@@ -9,7 +8,6 @@ from vtk.util import numpy_support
 
 from cemrg_heartbuilder.common.config import configure_logging
 from cemrg_heartbuilder.common.ioutils import BasicCommands
-from cemrg_heartbuilder.modeling.json_utils import NumpyEncoder
 logger = configure_logging(log_name=__name__)
 	
 	

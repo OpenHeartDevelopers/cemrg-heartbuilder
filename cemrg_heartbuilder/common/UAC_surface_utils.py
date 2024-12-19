@@ -1,11 +1,3 @@
-import os
-import sys
-import numpy as np
-import copy
-import meshio
-
-from cemrg_heartbuilder.modeling.file_utils import read_surf_polydata, read_clipper
-# from cemrg_heartbuilder.modeling.distance_utils import calculate_distance
 
 import os
 import sys
@@ -14,6 +6,8 @@ import meshio
 from math import cos,sin,sqrt
 import math
 
+from cemrg_heartbuilder.modeling.file_utils import read_surf_polydata, read_clipper
+# from cemrg_heartbuilder.modeling.distance_utils import calculate_distance
 # from py_atrial_fibres.file_utils import *
 
 def calculate_rotation(ax, theta):

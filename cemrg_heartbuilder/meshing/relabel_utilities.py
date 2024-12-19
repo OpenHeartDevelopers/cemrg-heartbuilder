@@ -60,7 +60,8 @@ def relabel_mesh(args) :
       else :
             labels_to_replace = TO_REPLACE[args.labels_from]
 
-      os.system(f"cp -n {mesh}.elem {mesh}_old_labels.elem")
+      bcmd = BasicCommands()
+      bcmd.mycp(f'{mesh}.elem', f'{mesh}_old_labels.elem', override=False)
       
       logger.info('Reading mesh...')
       label_col, other_cols = simple_read_elem(mesh)

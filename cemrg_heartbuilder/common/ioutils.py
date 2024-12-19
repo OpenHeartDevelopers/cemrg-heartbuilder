@@ -110,14 +110,16 @@ class BasicCommands(CommandRunner) :
         self.mymkdir(tmp_dir)
         self.logger.info(f"Created temporary directory at {tmp_dir}")
 		
-    def mycp(self, src, dst) : 
+    def mycp(self, src, dst, override=True) : 
         """
         Copy a file from source to destination. 
         """
         if platform.system() == "Windows" : 
             command = f"copy {src} {dst}"
         else :
-            command = f"cp {src} {dst}"
+            command = f"cp"
+            command += " -n" if not override else ""
+            command += f" {src} {dst}"
         
         self.logger.info(f"Copying file from {src} to {dst}")
         self.run_command(command, expected_outputs=[dst])

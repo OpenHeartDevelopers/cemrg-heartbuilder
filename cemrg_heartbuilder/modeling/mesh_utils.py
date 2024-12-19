@@ -10,18 +10,19 @@ import time
 import json
 from scipy import spatial
 
-from cemrg_heartbuilder.modeling.motion_volume import read_surf
-from cemrg_heartbuilder.modeling.file_utils import write_pts_caroline, reindex_surf, read_tets, write_tets, read_elem, read_pts, write_lon
-from cemrg_heartbuilder.modeling.linalg_utils import compute_normal_from_surface
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
+import cemrg_heartbuilder.modeling.file_utils as fu
+from cemrg_heartbuilder.modeling.motion_volume import read_surf
+from cemrg_heartbuilder.modeling.linalg_utils import compute_normal_from_surface
+
 def compute_elemCenters(meshname,
 						el_type):
 
-	pts = read_pts(meshname+".pts") 
-	elem = read_elem(meshname+".elem",el_type=el_type,tags=False) 
+	pts = fu.read_pts(meshname+".pts") 
+	elem = fu.read_elem(meshname+".elem",el_type=el_type,tags=False) 
 	n_tet = elem.shape[0] 
 
 	cog_el = np.zeros((n_tet,3),dtype=float) 
@@ -29,7 +30,7 @@ def compute_elemCenters(meshname,
 		pts_el = pts[el,:]
 		cog_el[i,:] = np.mean(pts_el,axis=0)
 	
-	write_pts_caroline(cog_el,meshname+"_elemCenters.pts")
+	fu.write_pts_caroline(cog_el,meshname+"_elemCenters.pts")
 
 def laplace_endo2elem(meshname,
 					  phi_nodes,
@@ -38,7 +39,7 @@ def laplace_endo2elem(meshname,
 	if output_phi is None:
 		output_phi = phi_nodes[:-4]+"_el.dat"
 
-	elem = read_elem(meshname+".elem",el_type='Tt',tags=False)
+	elem = fu.read_elem(meshname+".elem",el_type='Tt',tags=False)
 	n_tet = elem.shape[0]	
 
 	phi = np.loadtxt(phi_nodes,dtype=float)
@@ -64,7 +65,7 @@ def tag_node2elem(meshname,
 
 	logger.info("Mapping "+tag_file+" from nodes to elements...")
 
-	elem = read_elem(meshname+".elem",el_type='Tr',tags=False)
+	elem = fu.read_elem(meshname+".elem",el_type='Tr',tags=False)
 	tags = np.loadtxt(tag_file,dtype=int)
 
 	tags_el = np.zeros((elem.shape[0],),dtype=int)
@@ -87,8 +88,8 @@ def map_fibres_3d(phi_el_file,
 				  map_tr_tt_file=None):
 		
 	phi = np.loadtxt(phi_el_file,dtype=float)
-	cog_tt = read_pts(elemCenters_3d)
-	cog_tr = read_pts(elemCenters_2d)
+	cog_tt = fu.read_pts(elemCenters_3d)
+	cog_tr = fu.read_pts(elemCenters_2d)
 
 	f_endo = np.loadtxt(f_endo_file,dtype=float) 
 	f_epi = np.loadtxt(f_epi_file,dtype=float) 
@@ -124,7 +125,7 @@ def map_fibres_3d(phi_el_file,
 	if save_mapping:
 		np.savetxt(map_tr_tt_file,mapping_tr_tt,fmt="%d")
 
-	write_lon(f_tt,output_fibres)	
+	fu.write_lon(f_tt,output_fibres)	
 
 def map_tags_3d(phi_el_file,
 				elemCenters_3d,
@@ -135,8 +136,8 @@ def map_tags_3d(phi_el_file,
 				map_tr_tt_file=None):
 		
 	phi = np.loadtxt(phi_el_file,dtype=float)
-	cog_tt = read_pts(elemCenters_3d)
-	cog_tr = read_pts(elemCenters_2d)
+	cog_tt = fu.read_pts(elemCenters_3d)
+	cog_tr = fu.read_pts(elemCenters_2d)
 
 	tags_2d = np.loadtxt(tags_2d_file,dtype=int)
 
@@ -192,10 +193,10 @@ def find_transmural_direction(meshname_3d,
 				  			  output_file,
 							  map_tr_tt_file=None):
 	
-	elem_3d = read_elem(meshname_3d+".elem",el_type="Tt",tags=False)
+	elem_3d = fu.read_elem(meshname_3d+".elem",el_type="Tt",tags=False)
 
-	cog_tt = read_pts(elemCenters_3d)
-	cog_tr = read_pts(elemCenters_2d)
+	cog_tt = fu.read_pts(elemCenters_3d)
+	cog_tr = fu.read_pts(elemCenters_2d)
 
 	normals_surf = compute_normal_from_surface(meshname_2d)
 	normals_tets = np.zeros((elem_3d.shape[0],3),dtype=float)
@@ -224,7 +225,7 @@ def find_transmural_direction(meshname_3d,
 	if save_mapping:
 		np.savetxt(map_tr_tt_file,mapping_tr_tt,fmt="%d")
 
-	write_lon(normals_tets,output_file)
+	fu.write_lon(normals_tets,output_file)
 
 def tag_connected_component_2d(meshname,
 							   tag_file,
@@ -233,14 +234,14 @@ def tag_connected_component_2d(meshname,
 
 	logger.info("Removing components with less than "+str(vtx_threshold)+" point from "+tag_file+"...")
 
-	pts = read_pts(meshname+".pts")
-	elem = read_elem(meshname+".elem",el_type="Tr",tags=False)
+	pts = fu.read_pts(meshname+".pts")
+	elem = fu.read_elem(meshname+".elem",el_type="Tr",tags=False)
 	tags = np.loadtxt(tag_file,dtype=int)
 
 	elem_tag = elem[np.where(tags!=0)[0],:]
 	tag_vtx = surf2vtx(elem_tag)
 	pts_tag = pts[tag_vtx,:]
-	elem_tag_reindexed = reindex_surf(tag_vtx,elem_tag)
+	elem_tag_reindexed = fu.reindex_surf(tag_vtx,elem_tag)
 
 	mesh_tag = trimesh.Trimesh(vertices=pts_tag,
 							   faces=elem_tag_reindexed,
@@ -272,7 +273,7 @@ def combine_tags(meshname,
 	if len(tagfile_list)!=len(tags):
 		raise Exception("Tags and tag files do not match in size.")
 
-	elem = read_elem(meshname+".elem",el_type="Tr",tags=False)
+	elem = fu.read_elem(meshname+".elem",el_type="Tr",tags=False)
 
 	tags_combined = np.zeros((elem.shape[0],),dtype=int)+default_tag
 
@@ -322,12 +323,13 @@ def write_surf(surf,surf_file):
         f.close()
 
 def write_vtx(vtx,vtx_file):
-        f = open(vtx_file,"w")
-        f.write(str(int(vtx.shape[0]))+"\n")
-        f.write("intra\n")
-        for v in vtx:
-                f.write(str(v)+"\n")
-        f.close()
+		fu.write_vtx(vtx_file,vtx)
+        # f = open(vtx_file,"w")
+        # f.write(str(int(vtx.shape[0]))+"\n")
+        # f.write("intra\n")
+        # for v in vtx:
+        #         f.write(str(v)+"\n")
+        # f.close()
 
 def connected_component_to_surface(eidx_file,original_surface,output_surface):
 	eidx = np.fromfile(eidx_file+".eidx", dtype=int, count=-1)
@@ -410,7 +412,7 @@ def define_AV_separation(elem_file,
 			  			 elem_output):
 
 	logger.info('Reading mesh elem file...')
-	elem = read_tets(elem_file)
+	elem = fu.read_tets(elem_file)
 	logger.info('Done.')
 
 	logger.info('Intersecting ventricles and atria...')
@@ -444,7 +446,7 @@ def define_AV_separation(elem_file,
 	logger.info('Done.')
 
 	logger.info('Saving output...')
-	write_tets(elem_output,elem)
+	fu.write_tets(elem_output,elem)
 	logger.info('Done.')
 
 def define_FEC(elem_file,
@@ -459,7 +461,7 @@ def define_FEC(elem_file,
 		raise Exception("Max height for the FEC should be between 0 and 1.")
 
 	logger.info('Reading mesh elem file...')
-	elem = read_tets(elem_file)
+	elem = fu.read_tets(elem_file)
 	logger.info('Done.')
 
 	logger.info('Reading coordinates files...')
@@ -506,7 +508,7 @@ def define_FEC(elem_file,
 	logger.info('Done.')
 
 	logger.info('Saving output...')
-	write_tets(elem_output,elem)
+	fu.write_tets(elem_output,elem)
 	logger.info('Done.')
 
 def define_BB(elem_file,
@@ -521,7 +523,7 @@ def define_BB(elem_file,
 			  elem_output):
 
 	logger.info('Reading mesh elem file...')
-	elem = read_tets(elem_file)
+	elem = fu.read_tets(elem_file)
 	logger.info('Done.')
 
 	logger.info('Reading coordinates files...')
@@ -571,7 +573,7 @@ def define_BB(elem_file,
 	logger.info('Done.')
 
 	logger.info('Saving output...')
-	write_tets(elem_output,elem)
+	fu.write_tets(elem_output,elem)
 	logger.info('Done.')
 
 def separate_FEC_lvrv(elem_file,
@@ -583,12 +585,12 @@ def separate_FEC_lvrv(elem_file,
 					  new_tags_settings):
 	
 	logger.info('Reading original tags...')
-	elem = read_tets(elem_file)
+	elem = fu.read_tets(elem_file)
 	original_tags = elem[:,-1]
 	logger.info('Done')
 
 	logger.info('Reading fec tags...')
-	elem_fec = read_tets(fec_elem_file)
+	elem_fec = fu.read_tets(fec_elem_file)
 	fec_tags = elem_fec[:,-1]
 	logger.info('Done')
 
@@ -616,7 +618,7 @@ def separate_FEC_lvrv(elem_file,
 			new_tags[eidx] = new_tags_settings["FEC_RV"]
 			
 	elem_fec[:,-1] = new_tags
-	write_tets(elem_output,elem_fec)
+	fu.write_tets(elem_output,elem_fec)
 
 def find_cog_surf(pts):
 	cog = np.mean(pts,axis=0)
@@ -766,7 +768,7 @@ def set_pericardium(mesh,presimFolder,heartFolder):
 	outfile="elem_dat_UVC_ek.dat"
 	basename = presimFolder+"/myocardium_AV_FEC_BB"
 	pnts = read_pnts(basename+'.pts')    
-	elem = read_elems(basename+'.elem')
+	elem = fu.read_elems(basename+'.elem')
 	logger.info("Read mesh")
 
 	datdir = heartFolder+"/surfaces_uvc/BiV/uvc"

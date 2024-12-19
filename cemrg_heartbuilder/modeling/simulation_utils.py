@@ -7,7 +7,13 @@ import scipy.spatial
 import h5py
 
 import cemrg_heartbuilder.modeling.file_utils as fu
-from cemrg_heartbuilder.modeling.json_utils import load_json, save_json
+from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
+from cemrg_heartbuilder.common.ioutils import BasicCommands
+from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
+from cemrg_heartbuilder.common.CommandRunner import CommandRunner
+from cemrg_heartbuilder.common.json_utils import load_json, save_json
+from cemrg_heartbuilder.common.config import configure_logging
+logger = configure_logging(__name__)
 
 def LIFEX_to_CARP(msh_name,
 				  carp_meshname):
@@ -20,7 +26,7 @@ def LIFEX_to_CARP(msh_name,
 
 	f.close()
 
-	print('Correcting NaN values...')
+	logger.info('Correcting NaN values...')
 	idx_notnan = np.where(~np.isnan(f0[:,0]))[0]
 	idx_nan = np.where(np.isnan(f0[:,0]))[0]
 	kdt_pts_lifex = scipy.spatial.cKDTree(pts_lifex[idx_notnan,:])
@@ -29,15 +35,15 @@ def LIFEX_to_CARP(msh_name,
 		f0[idx,:] = f0[idx_notnan[nearest_ind_pts[i]],:]
 		s0[idx,:] = s0[idx_notnan[nearest_ind_pts[i]],:]
 
-	print('Mapping fibres and sheet directions from nodes to elements...')
-
-	cmd="GlElemCenters -m "+carp_meshname+" -f 0 -p 1 -o "+carp_meshname+"_elCentres.vpts"
-	os.system(cmd)
+	logger.info('Mapping fibres and sheet directions from nodes to elements...')
+	carp_runner = CarpWrapper()
+	carp_runner.set_log_dir(os.path.join(os.path.dirname(carp_meshname), 'logs'))
+	carp_runner.w_GlElemCenters(carp_meshname, "0", "1", f"{carp_meshname}_elCentres.vpts")
 
 	pts = fu.read_pts(carp_meshname+".pts")
 	elem_centres = fu.read_pts(carp_meshname+"_elCentres.vpts")
 
-	print('Mapping nodes order from lifex to carp...')
+	logger.info('Mapping nodes order from lifex to carp...')
 	kdt_pts_lifex = scipy.spatial.cKDTree(pts_lifex)
 	nearest_dist_pts, nearest_ind_pts = kdt_pts_lifex.query(pts, k=1)
 	f0_remapped = np.zeros(f0.shape,dtype=float)
@@ -58,8 +64,10 @@ def LIFEX_to_CARP(msh_name,
 		fibres_elem[i,:] = fibres[nearest_ind[i],:] 
 
 	fu.write_lon(fibres_elem,carp_meshname+"_fibres.lon")
-	os.system("cp "+carp_meshname+".pts "+carp_meshname+"_fibres.pts")
-	os.system("cp "+carp_meshname+".elem "+carp_meshname+"_fibres.elem")
+
+	bcmd = BasicCommands()
+	bcmd.mycp(f"{carp_meshname}.pts", f"{carp_meshname}_fibres.pts")
+	bcmd.mycp(f"{carp_meshname}.elem", f"{carp_meshname}_fibres.elem")
 
 def define_stimulus(msh_name,
 					stimulus_centre,
@@ -79,13 +87,13 @@ def combine_la_ra_biatrial(la_mshname,
 						   biatrial_mshname,
 						   output_mshname):
 
-	print("Combining fibres la and ra into biatrial mesh...")
+	logger.info("Combining fibres la and ra into biatrial mesh...")
 
-	cmd="meshtool insert meshdata -msh="+biatrial_mshname+" -imsh="+la_mshname+" -op=1 -outmsh="+output_mshname
-	os.system(cmd)
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(os.path.join(os.path.dirname(output_mshname), 'logs'))
+	mshtl.insert_meshdata(biatrial_mshname, la_mshname, 1, output_mshname)
 
-	cmd="meshtool insert meshdata -msh="+output_mshname+" -imsh="+ra_mshname+" -op=1 -outmsh="+output_mshname
-	os.system(cmd)
+	mshtl.insert_meshdata(output_mshname, ra_mshname, 1, output_mshname)
 
 def write_simulation_setup(labels,
 						   tags,
@@ -109,16 +117,16 @@ def get_nod_file(msh_name,
 				 submsh_name,
 				 tags_list,
 				 tag_file):
-	print('Using meshtool to get .nod file...')
+	logger.info('Using meshtool to get .nod file...')
 
 	tags_list_str = []
 	for t in tags_list:
 		tags_list_str.append(str(t))
 	tag_str = ','.join(tags_list_str)
 
-	cmd = "meshtool extract mesh -msh="+msh_name+" "+"-submsh="+submsh_name+" -tags="+tag_str+" -tag_file="+tag_file+" -norm"
-	print(cmd)
-	os.system(cmd)
+	mshtl = MeshtoolWrapper()
+	mshtl.set_log_dir(os.path.join(os.path.dirname(msh_name), 'logs'))
+	mshtl.extract_mesh(msh_name, f"-tags={tag_str}", submsh_name, ifmt='carp_txt', normalise=True)
 
 def check_init_stim_folder(init_folder,
 	    			  	    msh_name,
@@ -131,11 +139,11 @@ def check_init_stim_folder(init_folder,
 	filenames = []
 	for f in files:
 		if f[-5:] == '.init':
-			print(f)
+			logger.info(f)
 			filenames.append(f[:-5])
 			init_files.append(init_folder+'/'+f[:-5])
 			results_files.append(results_folder+'/'+f[:-5])
-	print('Found '+str(len(init_files))+' init files to check.')
+	logger.info(f'Found {len(init_files)} init files to check.')
 
 	for i,f in enumerate(init_files):
 		check_init_stim(f+'.init',
@@ -149,7 +157,7 @@ def check_init_stim(init_file,
 			        nod_file,
 			        act_file):
 
-	print('Checking file '+init_file+'...')
+	logger.info(f'Checking file {init_file}...')
 
 	count = 0
 
@@ -163,7 +171,7 @@ def check_init_stim(init_file,
 			line_txt =line.strip()
 			line_txt_list = line_txt.split(' ')
 			N_vtx = int(line_txt_list[0])
-			print('Checking '+line_txt_list[0]+' node(s)')
+			logger.info(f'Checking {line_txt_list[0]} node(s)')
 
 		if count>2 and count<=N_vtx+2:
 			line_txt =line.strip()
@@ -176,13 +184,13 @@ def check_init_stim(init_file,
 	stim = np.intersect1d(nod,vtx)
 
 	if len(stim)==0:
-		print('No stimulus in domain. Writing fake activation file...')
+		logger.info('No stimulus in domain. Writing fake activation file...')
 		pts = fu.read_pts(msh_name+'.pts')
 		N_pts = pts.shape[0]
 		act = -np.ones((N_pts,),dtype=float)
 		np.savetxt(act_file,act,fmt="%.1f")
 	else:
-		print('Found stimulus in domain.')
+		logger.info('Found stimulus in domain.')
 	
 
 def CARPtoInit(setup_file,
@@ -249,49 +257,51 @@ def run_ekbatch(mesh_name,
 				tags=None,
 				overwrite=False):
 
-	print("WARNING: make sure ekbatch is in your searchpath.")
+	logger.info("WARNING: make sure ekbatch is in your searchpath.")
 
 	files = os.listdir(init_folder)
 	init_files = []
 	filenames = []
 	for f in files:
 		if f[-5:] == '.init':
-			print(f)
+			logger.info(f)
 			filenames.append(f[:-5])
 			init_files.append(init_folder+'/'+f[:-5])
-	print('Found '+str(len(init_files))+' init files.')
+	logger.info('Found '+str(len(init_files))+' init files.')
 
 	if not overwrite:
-		print('You chose not to overwrite... Removing simulations you have run already. Left:')
+		logger.info('You chose not to overwrite... Removing simulations you have run already. Left:')
 		init_files_not_exist = []
 		for f in filenames:
 			if not os.path.exists(results_folder+'/'+f+'.dat'):
-				print(f)
+				logger.info(f)
 				init_files_not_exist.append(init_folder+'/'+f)
 		init_files = init_files_not_exist
 
 	if len(init_files)>0:
 		init_files_list = ','.join(init_files)	
 
-		cmd = "ekbatch "+mesh_name+" "+init_files_list	
+		cmd = f"ekbatch {mesh_name} {init_files_list} "
 
 		if tags is not None:
-			print('Using tags:')
+			logger.info('Using tags:')
 			tags_list_str = []
 			for t in tags:
-				print(t)
+				logger.info(t)
 				tags_list_str.append(str(t))
 			tag_str = ','.join(tags_list_str)
 			cmd += " "+tag_str	
 
 		if tag_file is not None:
-			print('Using tags file '+tag_file)
+			logger.info('Using tags file '+tag_file)
 			cmd += " "+tag_file
 		
-		os.system(cmd)	
+		runner = CommandRunner()
+		runner.run_command(cmd)
 
-		os.system("mkdir "+results_folder)
-		cmd = "mv "+init_folder+'/*.dat '+results_folder
-		os.system(cmd)
+		bcmd = BasicCommands()
+		bcmd.mymkdir(results_folder)
+		bcmd.mymv(f'{init_folder}/*.dat', results_folder)
+		
 	else:
-		print('It looks like all simulations were run. If you want to overwrite, set overwrite=True.')
+		logger.info('It looks like all simulations were run. If you want to overwrite, set overwrite=True.')
