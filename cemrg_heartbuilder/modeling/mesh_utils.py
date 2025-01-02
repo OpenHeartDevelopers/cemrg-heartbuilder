@@ -742,6 +742,9 @@ def vector_cprod(vec1, vec2):
 def read_dat(filename):
     return np.loadtxt(filename, dtype=float, skiprows=0)
 
+# def write_dat(filename, dat): 
+
+
 def read_vtx(filename):
     return np.loadtxt(filename, dtype=int, skiprows=2)
 
@@ -847,3 +850,6 @@ def combine_rot_coords(presimFolder):
 				  presimFolder+"/elem_dat_UVC_ek_inc_la.dat",
 				  presimFolder+"/elem_dat_UVC_ek_inc_ra.dat"], 
 				  presimFolder+"/elem_dat_UVC_ek_combined.dat")
+	
+def write_dat(filename, dat) : 
+	np.savetxt(filename, dat, fmt='%.8f')

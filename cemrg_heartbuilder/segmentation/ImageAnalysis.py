@@ -30,8 +30,8 @@ class ImageAnalysis:
     def __init__(self, path2points="", debug=False):
         self._path2points = path2points
         self._debug = debug
-        self.logger = configure_logging(log_name=__name__, is_debug=self._debug)
-        self.basic_cmd = BasicCommands(debug=self._debug)
+        self.logger = configure_logging(log_name=__name__)
+        self.basic_cmd = BasicCommands()
 
     @property
     def path2points(self):

@@ -7,6 +7,8 @@ import warnings
 from cemrg_heartbuilder.common.json_utils import *
 from cemrg_heartbuilder.modeling.mesh_utils import *
 from cemrg_heartbuilder.modeling.meshtools_utils import *
+from cemrg_heartbuilder.modeling.file_utils import setup_sim
+from cemrg_heartbuilder.modeling.simulation_utils import motion_atria_BC
 
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.config import configure_logging
@@ -66,14 +68,11 @@ def main(args):
 	# Setting up the pericardium scale for the atria
 	# ----------------------------------------------------------------------------------------------
 	logger.info("Setting up the pericardium for the atria...")
-	la_mesh=heartFolder+"/surfaces_uvc_LA/la"
-	uvcs=la_mesh+"/uvc/"
-	os.system("python3 motion_atria_BCs.py --mesh "+la_mesh+" --uvcs "+uvcs+" --chamber la --map_settings "+map_settings)
+	la_mesh=os.path.join(heartFolder,"surfaces_uvc_LA/la")
+	motion_atria_BC(la_mesh,os.path.join(la_mesh, 'uvc'),"la",map_settings)
 
-	ra_mesh=heartFolder+"/surfaces_uvc_RA/ra"
-	uvcs=ra_mesh+"/uvc/"
-	os.system("python3 motion_atria_BCs.py --mesh "+ra_mesh+" --uvcs "+uvcs+" --chamber ra --map_settings "+map_settings)
-
+	ra_mesh=os.path.join(heartFolder,"surfaces_uvc_RA/ra")
+	motion_atria_BC(ra_mesh,os.path.join(ra_mesh, 'uvc'),"ra",map_settings)
 
 	# ----------------------------------------------------------------------------------------------
 	# Combining the pericardium scaling maps for the ventricles and atria

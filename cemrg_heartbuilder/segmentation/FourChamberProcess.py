@@ -28,7 +28,7 @@ class FourChamberProcess:
         self._debug = debug
         self._save_seg_steps = True
         self.swap_axes = True
-        self.logger = configure_logging(log_name=__name__, is_debug=self._debug)
+        self.logger = configure_logging(log_name=__name__)
         
         ## helper image for creating vein rings (set in function)
         self.seg_vein_rings_ref = None
@@ -130,6 +130,10 @@ class FourChamberProcess:
         res = [int(i) for i in np.divide(sub,spacing)]
         return res
     
+    def voxel_to_world(self, x):
+        origin, spacing = self.get_origin_spacing()
+        return np.add(np.multiply(x,spacing),origin)
+    
     def this_world_to_voxel(self, x):
         origin, spacing = self.get_origin_spacing()
         return self.world_to_voxel(x, origin, spacing)
@@ -153,13 +157,20 @@ class FourChamberProcess:
         ima = ImageAnalysis(path2points=self.path2points, debug=self.debug)
         origin, spacings = self.get_origin_spacing()
 
+        self.logger.info(f"Saving {filename}...")
         ima.save_itk(array, origin, spacings, self.DIR(filename), self.swap_axes, ref_image=self.ref_image_mri)
 
     def save_if_seg_steps(self, array:np.array, filename:str):
         if self.save_seg_steps:
             self.save_image_array(array, filename)
+
+    def save_img_backup(self, array_name: str) :
+        backup_name = array_name.replace('.nrrd', '_backup.nrrd')
+        
+        array = self.load_image_array(array_name)
+        self.save_image_array(array, backup_name)
     
-    def pad_image(self, seg_array: np.ndarray, pad_size=10) -> np.ndarray:
+    def pad_image(self, seg_array: np.ndarray, pad_size=10, points_dict=None) -> np.ndarray:
         origin, spacing = self.get_origin_spacing()
         ima = ImageAnalysis(path2points=self.path2points, debug=self.debug)
 
@@ -167,6 +178,15 @@ class FourChamberProcess:
         
         for ix in range(3):
             origin[ix] = origin[ix] - pad_size * spacing[ix]
+
+        if points_dict != "":
+            self.logger.info("Padding manual points...")
+            for key in points_dict:
+                pt = points_dict[key]
+                world_pt = self.voxel_to_world(pt)
+                world_pt_pad = [world_pt[ix] - (pad_size*spacing[ix]) for ix in range(3)]
+                pt_pad = self.this_world_to_voxel(world_pt_pad)
+                points_dict[key] = pt_pad
         
         self.set_origin_spacing(origin, spacing)
         return padded_array

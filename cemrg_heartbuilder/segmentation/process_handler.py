@@ -4,6 +4,7 @@ import numpy as np
 import json
 
 from cemrg_heartbuilder.common.config import configure_logging
+from cemrg_heartbuilder.common.json_utils import save_json
 
 from cemrg_heartbuilder.segmentation.FourChamberProcess import FourChamberInputArguments
 from cemrg_heartbuilder.segmentation.ImageAnalysis import ImageAnalysis
@@ -19,8 +20,8 @@ SLICER_SIZES_MM = { 'SVC' : [25, 70], 'IVC' : [25, 70], 'Ao' : [70, 10], 'PArt' 
 SLICER_SIZES =    { 'SVC' : [10, 30], 'IVC' : [10, 30], 'Ao' : [30, 2], 'PArt' : [30, 2] }
 
 def get_input_arguments(input_arguments, saving_parameter_files=True) :
-    inputs = FourChamberInputArguments()
-    inputs.parse_input_arguments(input_arguments, save_file=saving_parameter_files)
+    inputs = FourChamberInputArguments(save_files=saving_parameter_files)
+    inputs.parse_input_arguments(input_arguments)
     inputs.update() # always needed after parsing
 
     fourch_object = inputs.get_fourch_object()
@@ -83,14 +84,31 @@ def pad_image(input_arguments) :
 
     logger.info(f"Padding image {seg_name} by {pad_size}")
 
+    fcp.save_img_backup(seg_name) 
     seg_array = fcp.load_image_array(seg_name)
     
     fcp.save_origin_spacing(f'{inputs.path2originjson}.bak', True) # overwrite the origin and spacing
 
-    padded_array = fcp.pad_image(seg_array, pad_size)
+    points_data_dict = inputs.get_points_data()
+    changing_points_data = points_data_dict is not None
+    if changing_points_data :
+        logger.info('Saving points data backup')
+        _, path2points, _ = inputs.get_file_paths()
+        dirname = os.path.dirname(path2points)
+        fname = os.path.basename(path2points)
+        fname += '.bak'
+        
+        save_json(points_data_dict, os.path.join(dirname, fname))
+
+    padded_array = fcp.pad_image(seg_array, pad_size, points_data_dict)
+    
+    if changing_points_data :
+        save_json(points_data_dict, path2points)
     
     fcp.save_origin_spacing(inputs.path2originjson, True) # overwrite the origin and spacing
     fcp.save_image_array(padded_array, output_name)
+
+    logger.warning("Origin and spacing have been fixed. Re-select your points!")
 
 def create_extra_veins(input_arguments) :
     _, fcp = get_input_arguments(input_arguments, saving_parameter_files=False)

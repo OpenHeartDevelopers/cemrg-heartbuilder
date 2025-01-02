@@ -7,6 +7,7 @@ import scipy.spatial
 import h5py
 
 import cemrg_heartbuilder.modeling.file_utils as fu
+from cemrg_heartbuilder.modeling.mesh_utils import read_dat, write_dat
 from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
@@ -305,3 +306,56 @@ def run_ekbatch(mesh_name,
 		
 	else:
 		logger.info('It looks like all simulations were run. If you want to overwrite, set overwrite=True.')
+
+def motion_atria_BC(atrial_mesh_path: str, atrial_uvc_path: str, chamber: str, map_settings: str):
+	chamber = chamber.lower()
+	if chamber not in ['la', 'ra']:
+		raise ValueError('Chamber must be either "la" or "ra"')
+	
+	settings = load_json(map_settings)
+	uvcs_z = np.loadtxt(os.path.join(atrial_uvc_path, chamber, 'uvc_z.dat'), dtype=float)
+	uvcs_phi = np.loadtxt(os.path.join(atrial_uvc_path, chamber, 'uvc_phi.dat'), dtype=float)
+
+	map_phi = np.zeros((uvcs_phi.shape[0],))
+	begin_interp_aorta_side = settings[chamber]['begin_interp_aorta_side']
+	end_interp_aorta_side = settings[chamber]['end_interp_aorta_side']
+	begin_interp_not_aorta = settings[chamber]['begin_interp_not_aorta']
+	end_interp_not_aorta = settings[chamber]['end_interp_not_aorta']
+
+	def n_interp(x, b, e, b2, e2):
+		return (x - b) / (e - b) * b2 + e2
+
+	for ix, phi in enumerate(uvcs_phi):
+		if phi < begin_interp_aorta_side or phi > end_interp_not_aorta:
+			map_phi[ix] = 1.0
+		elif end_interp_aorta_side < phi < begin_interp_not_aorta:
+			map_phi[ix] = 0.0
+		elif begin_interp_aorta_side <= phi <= end_interp_aorta_side:
+			map_phi[ix] = n_interp(phi, begin_interp_aorta_side, end_interp_aorta_side, (0.0 - 1.0), -1.0)
+		elif begin_interp_not_aorta <= phi <= end_interp_not_aorta:
+			map_phi[ix] = n_interp(phi, begin_interp_not_aorta, end_interp_not_aorta, (1.0 - 0.0), 0.0)
+
+	Iz_1 = settings['Iz']['Iz_1']
+	Iz_2 = settings['Iz']['Iz_2']
+
+	map_z = np.zeros((uvcs_z.shape[0],))
+	for ix, z in enumerate(uvcs_z):
+		if z < Iz_1:
+			map_z[ix] = 1.0
+		elif z > Iz_2:
+			map_z[ix] = 0.0
+		else:
+			map_z[ix] = n_interp(z, Iz_1, Iz_2, (0.0 - 1.0), 1.0)
+
+	map_combined = np.multiply(map_phi, map_z)
+
+	map_fname = os.path.join(atrial_uvc_path, 'map')
+	write_dat(f'{map_fname}_rotational.dat', map_phi)
+	write_dat(f'{map_fname}_z.dat', map_z)
+	
+	write_dat(f'{map_fname}_rotational_z.dat', map_combined)
+
+	carp_runner = CarpWrapper()
+	carp_runner.set_log_dir(os.path.join(atrial_mesh_path, 'logs'))
+	carp_runner.w_GlVTKConvert(os.path.join(atrial_mesh_path, chamber), [f'{map_fname}_rotational_z.dat'], [], f'{map_fname}_rotational')
+# 

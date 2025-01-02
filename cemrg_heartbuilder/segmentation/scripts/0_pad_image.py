@@ -27,6 +27,10 @@ if __name__ == '__main__' :
     parser.add_argument("--pad-size", "-pad-size", type=int, help="Size of the padding", default=10)
     parser.add_argument("--is-mri", "-mri", action="store_true", help="If the input is MRI")
     parser.add_argument("--debug", "-debug", action="store_true", help="Flag to print debug information")
+
+    optional = parser.add_argument_group('Optional arguments')
+    # optional.add_argument("--physical-points", "-physical-points", type=str, help="Name of the physical points file", default="")
+    optional.add_argument("--points-json", "-points-json", type=str, help="Name of the points file", default="")
     
     args = parser.parse_args()
     main(args)
