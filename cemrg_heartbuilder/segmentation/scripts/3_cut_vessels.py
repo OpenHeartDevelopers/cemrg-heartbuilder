@@ -27,6 +27,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='To run: python3 cut_vessels.py [path_to_points]')
     parser.add_argument("path_to_points")
     parser.add_argument("--seg-name", "-seg-name", type=str, default="seg_s2a.nrrd") 
+    parser.add_argument('--origin-spacing-json', '-origin-spacing-json', type=str, required=True, help='Path to the json file containing the origin and spacing of the image')
     
     files_group = parser.add_argument_group('files_group', 'File names')
     files_group.add_argument("--labels-file", "-labels-file", type=str, required=False, default=None, help="Name of the json file containing custom labels")

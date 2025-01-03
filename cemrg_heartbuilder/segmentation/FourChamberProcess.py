@@ -1089,7 +1089,8 @@ class FourChamberInputArguments:
         if not self.inputs_set :
             raise ValueError("Input arguments not set. Please run parse_input_arguments first.")
         
-        self.origin_spacing_data = FourChamberInputArguments.load_json(self.path2originjson)
+        if self.path2originjson != "":
+            self.origin_spacing_data = FourChamberInputArguments.load_json(self.path2originjson)
         if self.path2ptsjson != "":
             self.points_data = FourChamberInputArguments.load_json(self.path2ptsjson)
         

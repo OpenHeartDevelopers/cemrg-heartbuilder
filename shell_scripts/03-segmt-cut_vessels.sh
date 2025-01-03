@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: $SH_NAME CASE_DIR [-f FUNCTION_NUMS...]'
+    >&2 echo 'Usage: $SH_NAME CASE_DIR '
     exit 1
 fi
 
@@ -28,4 +28,4 @@ THICKNESS=$BDIR/custom_thickness.json
 VEINCUT=$BDIR/custom_vein_cutoff.json
 
 echo "===== CUT VESSELS ======"
-python $SCRIPTS_DIR/3_cut_vessels.py $BDIR --seg-name seg_s2a.nrrd --labels-file $LABELS --thickness-file $THICKNESS --vein-cutoff-file $VEINCUT 
+python $SCRIPTS_DIR/3_cut_vessels.py $BDIR --seg-name seg_s2a.nrrd --origin-spacing-json $GEOMETRY --labels-file $LABELS --thickness-file $THICKNESS --vein-cutoff-file $VEINCUT 
