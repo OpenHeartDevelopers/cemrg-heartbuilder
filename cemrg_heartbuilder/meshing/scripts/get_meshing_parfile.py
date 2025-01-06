@@ -11,7 +11,7 @@ def main(args):
     params = MeshingParameters()
     
     for section in MeshingParameters.DEFAULT_VALUES.keys():
-        dict_section = params.get_param_modifications(getattr(args, f'modify_{section}'), params.get_section_keys(section))
+        dict_section = params.get_param_modifications(getattr(args, f'modify_{section}'))
         for k,v in dict_section.items():
             params.update(section, k, v)
     
