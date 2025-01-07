@@ -62,7 +62,7 @@ class BasicCommands(CommandRunner) :
     def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR):
         super().__init__(debug, log_dir)
         self.logger = configure_logging("BasicCommands", log_level=logging.INFO)
-        self.logger.info("Initialized BasicCommands")
+        # self.logger.info("Initialized BasicCommands")
 		
     @staticmethod
     def mycp(self, src, dst) : 
