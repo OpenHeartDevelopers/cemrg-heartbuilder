@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: $SH_NAME CASE_DIR '
+    >&2 echo 'Usage: $SH_NAME CASE_DIR [--modify-label LABEL=VALUE ...]'
     exit 1
 fi
 
@@ -12,6 +12,7 @@ MY_DIR=$(dirname "$(realpath "$0")")
 ROOT_DIR=$(realpath "$MY_DIR/../")
 
 CASE_DIR=$1
+shift
 BDIR=$CASE_DIR/segmentations
 SCRIPTS_DIR="$ROOT_DIR/cemrg_heartbuilder/segmentation/scripts"
 
@@ -29,4 +30,4 @@ VEINCUT=$BDIR/custom_vein_cutoff.json
 
 
 echo "===== CREATE MYO ======"
-python $SCRIPTS_DIR/4_create_myo.py $BDIR --origin-spacing-json $GEOMETRY --points-json $POINTS --labels-file $LABELS --thickness-file $THICKNESS --vein-cutoff-file $VEINCUT 
+python $SCRIPTS_DIR/4_create_myo.py $BDIR --origin-spacing-json $GEOMETRY --points-json $POINTS --labels-file $LABELS --thickness-file $THICKNESS --vein-cutoff-file $VEINCUT $@
