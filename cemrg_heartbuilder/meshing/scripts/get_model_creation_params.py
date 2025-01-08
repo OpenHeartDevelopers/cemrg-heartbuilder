@@ -4,7 +4,7 @@ import json
 
 from cemrg_heartbuilder.meshing.relabel_utilities import TARGET_LABELS as tags
 from cemrg_heartbuilder.meshing.ModelCreationParameters import ETagsParameters, AtriaMapSettings, BachmannBundleSettings, DEFAULT_MESH_TAGS, DEFAULT_FASCICLES_SETTINGS
-import seg_scripts.common as iou
+from cemrg_heartbuilder.common.ioutils import BasicCommands  
 
 # CONSTANTS
 APEX_SEPTUM = 'apex_septum_templates'
@@ -49,8 +49,9 @@ def main(args) :
     parfiles_folder = os.path.join(case_folder, 'parfiles')
     PAR_SDIR = lambda x: os.path.join(parfiles_folder, x)
     
-    iou.mymkdir(parfiles_folder)
-    iou.mymkdir(PAR_SDIR(APEX_SEPTUM))
+    bcmd = BasicCommands()
+    bcmd.mymkdir(parfiles_folder)
+    bcmd.mymkdir(PAR_SDIR(APEX_SEPTUM))
 
     for file in FILES[APEX_SEPTUM] : 
         stype = 'apex' if 'apex' in file else 'septum'
@@ -60,7 +61,7 @@ def main(args) :
         else :
             create_txt_template(filepath)
             
-    iou.mymkdir(PAR_SDIR(ETAGS))
+    bcmd.mymkdir(PAR_SDIR(ETAGS))
     etags_obj = ETagsParameters('base')
     etags_obj.save_to_file(os.path.join(PAR_SDIR(ETAGS), 'etags.sh'))
 
