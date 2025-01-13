@@ -5,8 +5,8 @@ import os
 import sys
 import subprocess
 
+# from cemrg_heartbuilder.modeling.mesh_utils import correct_fibres
 from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
-from cemrg_heartbuilder.modeling.process_handler import correct_fibres
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 

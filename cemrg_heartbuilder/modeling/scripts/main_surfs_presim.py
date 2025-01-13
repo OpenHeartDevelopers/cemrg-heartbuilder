@@ -12,7 +12,7 @@ from cemrg_heartbuilder.modeling.simulation_utils import motion_atria_BC
 
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.config import configure_logging
-logger = configure_logging(log_name=__name__)
+logger = configure_logging(log_name='[SCRIPT][MAIN_SURFS_PRESIM]')
 
 def main(args):
 
@@ -31,42 +31,31 @@ def main(args):
 	presimFolder = args.heartFolder+"/pre_simulation/"
 	meshName = "myocardium_AV_FEC_BB"
 	mesh = presimFolder+meshName
+      
+	bcmd = BasicCommands()
         
 	electrodes_paths_array = [os.path.join(presimFolder, el) for el in electrodes_names.split(",")]
 
-	# ----------------------------------------------------------------------------------------------
-	# Extracting the surface for the perciardium boundary condition
-	# ----------------------------------------------------------------------------------------------
+	logger.info('Extracting the surface for the perciardium boundary condition')
 	meshtool_extract_peri(mesh,presimFolder,input_tags)
 
 	surf2vtk(mesh,presimFolder+"/epicardium_for_sim"+".surf",presimFolder+"/epicardium_for_sim"+".vtk")
+	bcmd.myrm(f'{presimFolder}/*CC*')
 
-	os.system("rm "+presimFolder+"/*CC*")
-
-	# ----------------------------------------------------------------------------------------------
-	# Extracting the epi and LV/RV/LA/RA endo surfaces
-	# ----------------------------------------------------------------------------------------------
-	os.system("mkdir -p "+presimFolder+"/surfaces_simulation")
+	logger.info('Extracting the epi and LV/RV/LA/RA endo surfaces')
+	bcmd.mymkdir(os.path.join(presimFolder,"surfaces_simulation"))
 	meshtool_extract_epi_endo_surfs(mesh,presimFolder,input_tags)
 
-	os.system("rm "+presimFolder+"/surfaces_simulation/surface_heart_CC.*")
+	bcmd.myrm(f'{presimFolder}/surfaces_simulation/surface_heart_CC.*')
 
-	# ----------------------------------------------------------------------------------------------
-	# Extracting the surfaces of the rings
-	# ----------------------------------------------------------------------------------------------
-	os.system("mkdir -p "+presimFolder+"/surfaces_simulation/surfaces_rings")
+	logger.info('Extracting the surfaces of the rings')
+	bcmd.mymkdir(os.path.join(presimFolder,"surfaces_simulation/surfaces_rings"))
 	meshtool_extract_rings(mesh,presimFolder,input_tags)
 
-	# ----------------------------------------------------------------------------------------------
-	# Setting up the pericardium scale
-	# ----------------------------------------------------------------------------------------------
 	logger.info("Setting up the pericardium scale...")
 	set_pericardium(mesh,presimFolder,heartFolder)
 
 
-	# ----------------------------------------------------------------------------------------------
-	# Setting up the pericardium scale for the atria
-	# ----------------------------------------------------------------------------------------------
 	logger.info("Setting up the pericardium for the atria...")
 	la_mesh=os.path.join(heartFolder,"surfaces_uvc_LA/la")
 	motion_atria_BC(la_mesh,os.path.join(la_mesh, 'uvc'),"la",map_settings)
@@ -74,15 +63,9 @@ def main(args):
 	ra_mesh=os.path.join(heartFolder,"surfaces_uvc_RA/ra")
 	motion_atria_BC(ra_mesh,os.path.join(ra_mesh, 'uvc'),"ra",map_settings)
 
-	# ----------------------------------------------------------------------------------------------
-	# Combining the pericardium scaling maps for the ventricles and atria
-	# ----------------------------------------------------------------------------------------------
 	logger.info("Combining the pericardium scaling maps for the ventricles and the atria...")
 	combine_elem_dats(heartFolder,presimFolder)
 
-	# ----------------------------------------------------------------------------------------------
-	# Setting up a folder with the simulation-ready mesh
-	# ----------------------------------------------------------------------------------------------
 	logger.info("Setting up a folder with the simulation-ready mesh")
 	setup_sim(heartFolder,presimFolder,electrodes_paths_array)
 

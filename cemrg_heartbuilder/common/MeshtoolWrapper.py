@@ -48,7 +48,8 @@ class MeshtoolWrapper(CommandRunner) :
         cmd = f'meshtool convert -imsh={imsh_path} -omsh={omsh_path} -ofmt={ofmt}'
         if ifmt != '' :
             cmd += f' -ifmt={ifmt}'
-        self.run_command(cmd, [f'{omsh_path}.{ofmt}'])
+        ofmt_str = 'vtk' if ofmt == 'vtk_bin' else ofmt
+        self.run_command(cmd, [f'{omsh_path}.{ofmt_str}'])
 
     def simplify_topology(self, msh_path, outmsh_path, neigh=50, ifmt='carp_txt', ofmt='carp_txt') :
         if not self.simplify_topology_available :
@@ -78,16 +79,19 @@ class MeshtoolWrapper(CommandRunner) :
         self.run_command(cmd, expected_outputs)
     
     def extract_unreachable(self, msh_path, submsh_path, ofmt='vtk', ifmt='') :
-        cmd = f'meshtool extract unreachable -msh={msh_path} -submsh={submsh_path} '
+        cmd = f'meshtool extract unreachable -msh={msh_path} '
+        if ifmt != '' :
+            cmd += f' -ifmt={ifmt} '
+        
         if type(ofmt) == list :
             cmd_append = ' '.join([f'-ofmt={fmt}' for fmt in ofmt])
         else :
             cmd_append = f' -ofmt={ofmt}'
 
         cmd += cmd_append
+
+        cmd += f' -submsh={submsh_path}'
             
-        if ifmt != '' :
-            cmd += f' -ifmt={ifmt}'
         
         self.run_command(cmd)
 

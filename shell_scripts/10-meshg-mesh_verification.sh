@@ -7,7 +7,7 @@ if [ $# -lt 2 ] ; then
     >&2 echo 'Arguments:'
     >&2 echo '  CASE_DIR: The directory where the meshing folder is located'
     >&2 echo '  MYO_OUT: The name of the output directory for the myocardium mesh (default: myocardium_OUT)'
-    >&2 echo '  MSHNAME: The name of the mesh file (default: heart_mesh)'
+    >&2 echo '  MSHNAME: The name of the mesh file (default: myocardium)'
     exit 1
 fi
 

@@ -18,6 +18,36 @@ import cemrg_heartbuilder.modeling.file_utils as fu
 from cemrg_heartbuilder.modeling.motion_volume import read_surf
 from cemrg_heartbuilder.modeling.linalg_utils import compute_normal_from_surface
 
+
+def correct_fibres(meshname):
+    """Corrects fibre orientation in the mesh"""
+    logger.info('Reading mesh fibres...')
+    lon = fu.read_lon(f'{meshname}.lon')
+    # pts = fu.read_pts(f'{meshname}.pts')
+    # elem = fu.read_elem(f'{meshname}.elem')
+    logger.info('Done...')
+
+    logger.info('Reading element centres...')
+    elemC = fu.read_pts(f'{meshname}_elem_centres.pts')
+    logger.info('Done...')
+
+    to_correct = np.where(np.abs(lon[:,2])<1e-6)[0]
+    logger.info(f'Found {to_correct.shape[0]} elements to correct')
+
+    lon_corrected = copy.deepcopy(lon)
+    good_elements = np.setdiff1d(np.arange(elemC.shape[0]), to_correct, assume_unique=True)
+    # for idx in tqdm(to_correct, desc="Correcting fibre orientation..."):
+    for idx in to_correct:
+        d = np.linalg.norm(elemC[good_elements,:] - elemC[idx,:],axis=1)
+        closest = good_elements[np.where(d == np.min(d))[0]]
+        lon_corrected[idx,:] = lon[closest,:]
+
+    to_correct = np.where(np.abs(lon_corrected[:,2])<1e-6)[0]
+    logger.info(f'Left to correct {to_correct.shape[0]}')
+    logger.info('Correcting fibre orientation...')
+    np.savetxt(f'{meshname}_corrected.lon',lon_corrected,fmt="%g",header='2',comments='')
+    logger.info('Done...')
+
 def compute_elemCenters(meshname,
 						el_type):
 
@@ -323,13 +353,12 @@ def write_surf(surf,surf_file):
         f.close()
 
 def write_vtx(vtx,vtx_file):
-		fu.write_vtx(vtx_file,vtx)
-        # f = open(vtx_file,"w")
-        # f.write(str(int(vtx.shape[0]))+"\n")
-        # f.write("intra\n")
-        # for v in vtx:
-        #         f.write(str(v)+"\n")
-        # f.close()
+	# fu.write_vtx(vtx_file,vtx)
+    with open(vtx_file,"w") as f:
+        f.write(str(int(vtx.shape[0]))+"\n")
+        f.write("intra\n")
+        for v in vtx:
+            f.write(str(v)+"\n")
 
 def connected_component_to_surface(eidx_file,original_surface,output_surface):
 	eidx = np.fromfile(eidx_file+".eidx", dtype=int, count=-1)
@@ -771,7 +800,7 @@ def set_pericardium(mesh,presimFolder,heartFolder):
 	outfile="elem_dat_UVC_ek.dat"
 	basename = presimFolder+"/myocardium_AV_FEC_BB"
 	pnts = read_pnts(basename+'.pts')    
-	elem = fu.read_elems(basename+'.elem')
+	elem = fu.read_tets(basename+'.elem')
 	logger.info("Read mesh")
 
 	datdir = heartFolder+"/surfaces_uvc/BiV/uvc"

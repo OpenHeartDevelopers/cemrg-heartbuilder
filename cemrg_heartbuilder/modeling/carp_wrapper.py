@@ -8,7 +8,6 @@ import cemrg_heartbuilder.modeling.file_utils as fu
 import cemrg_heartbuilder.modeling.meshtools_utils as mu
 import cemrg_heartbuilder.modeling.mesh_utils as mmu
 import cemrg_heartbuilder.modeling.linalg_utils as lau
-from cemrg_heartbuilder.modeling.process_handler import correct_fibres
 from cemrg_heartbuilder.common.json_utils import load_json, save_json
 
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
@@ -201,7 +200,7 @@ class CarpWrapper(CommandRunner):
         self.w_GlElemCenters(meshname, output)
 
         milog.info("## Correcting fibre orientation ##")
-        correct_fibres(meshname)
+        mmu.correct_fibres(meshname)
 
         milog.info("## Substituted biv.lon with new fibres ##")
         self.bcmd.mycp(MSHPATH('BiV_corrected.lon'), MSHPATH('BiV.lon'))

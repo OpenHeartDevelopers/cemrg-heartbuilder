@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -lt 2 ] ; then
+if [ $# -lt 1 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 11-meshg-setup_model_parameters.sh CASE_DIR '
     >&2 echo 'Arguments:'

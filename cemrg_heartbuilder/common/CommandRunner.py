@@ -6,7 +6,7 @@ import sys
 from cemrg_heartbuilder.common.config import configure_logging, add_file_handler, DEFAULT_LOG_DIR
 
 class CommandRunner:
-    def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR):
+    def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR, verbose=True):
         """
         Initialize the CommandRunner class.
 
@@ -16,6 +16,7 @@ class CommandRunner:
         """
         self._debug = debug
         self._log_dir = log_dir
+        self._verbose = verbose
 
         # Configure the logger
         self.logger = configure_logging("CommandRunner", log_level=logging.INFO)
@@ -26,6 +27,9 @@ class CommandRunner:
     
     def get_debug(self):
         return self._debug
+    
+    def verbose(self):
+        return self._verbose
     
     def set_log_dir(self, log_dir):
         self._log_dir = log_dir
@@ -48,8 +52,9 @@ class CommandRunner:
             str: The stdout of the command.
         """
         command_name = command.split(' ')[0].split('/')[-1]
-        self.logger.info(f"Running command:\t{command_name}")
-        self.logger.info(command)
+        if self._verbose:
+            self.logger.info(f"Running command:\t{command_name}")
+            self.logger.info(command)
         
         result = subprocess.run(command, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
@@ -63,7 +68,8 @@ class CommandRunner:
             self._write_error_log(error_log_name, command, result)
             raise Exception(f"Error running command: {command} (see {error_log_name})")
         else:
-            self.logger.info(f"{command_name} successful")
+            if self._verbose:
+                self.logger.info(f"{command_name} successful")
 
         if expected_outputs:
             self._validate_outputs(command_name, expected_outputs)

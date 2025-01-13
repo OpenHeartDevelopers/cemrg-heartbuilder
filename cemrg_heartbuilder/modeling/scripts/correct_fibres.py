@@ -5,7 +5,7 @@ import sys
 import numpy as np
 import copy
 
-from cemrg_heartbuilder.modeling.process_handler import correct_fibres
+from cemrg_heartbuilder.modeling.mesh_utils import correct_fibres
 from cemrg_heartbuilder.common.config import configure_logging
 milog = configure_logging(log_name=__name__)
 
