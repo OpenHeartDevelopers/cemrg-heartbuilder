@@ -1257,8 +1257,8 @@ def combine_elem_dats(heartFolder,presimFolder):
 
 	msh_name = os.path.join(presimFolder, "myocardium_AV_FEC_BB")
 	ATRIUM = lambda x: os.path.join(heartFolder, f"surfaces_uvc_{x.upper()}/{x}/{x}")
-	DAT = lambda x: os.path.join(presimFolder, f"map_rotational_z_{x}.dat")
-	ODAT = lambda x: os.path.join(presimFolder, f"elem_dat_UVC_ek_inc_{x}.dat")
+	DAT = lambda x: os.path.join(presimFolder, f"map_rotational_z_{x}")
+	ODAT = lambda x: os.path.join(presimFolder, f"elem_dat_UVC_ek_inc_{x}")
 
 	
 	mshtl.interpolate_node2elem(ATRIUM('la'), f"{DAT('la')}.dat", f"{DAT('la')}_e.dat")
@@ -1269,10 +1269,9 @@ def combine_elem_dats(heartFolder,presimFolder):
 
 	mshu.combine_rot_coords(presimFolder)
 	elem_dat_combined = os.path.join(presimFolder, "elem_dat_UVC_ek_combined")
-
-	carp_runner = CarpWrapper(heart_folder=heartFolder)
+    	carp_runner = CarpWrapper(heart_folder=heartFolder)
 	carp_runner.set_log_dir(os.path.join(presimFolder, 'logs'))
-	carp_runner.w_GlVTKConvert(msh_name, [], [f'{elem_dat_combined}.dat'], f'{msh_name}_{elem_dat_combined}', trim_names=True, out_fmt='bin')
+    	carp_runner.w_GlVTKConvert(msh_name, [], [f'{elem_dat_combined}.dat'], f'{msh_name}_elem_dat_UVK_ek_combined', trim_names=True, out_fmt='bin')
 
 	# os.system("GlVTKConvert "
 	# 			+f"-m {presimFolder}/myocardium_AV_FEC_BB "

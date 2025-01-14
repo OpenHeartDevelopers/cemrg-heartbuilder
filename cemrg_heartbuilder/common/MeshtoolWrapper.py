@@ -104,7 +104,7 @@ class MeshtoolWrapper(CommandRunner) :
             self.logger.error('Invalid interpolation type')
             return
         
-        cmd = f'meshtool interpolate -type={type_str} -imsh={omsh} -idat={idat} -odat={odat}'
+        cmd = f'meshtool interpolate {type_str} -omsh={omsh} -idat={idat} -odat={odat}'
         self.run_command(cmd, [odat])
 
     def interpolate_node2elem(self, omsh, idat, odat) :

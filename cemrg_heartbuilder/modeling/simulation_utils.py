@@ -313,8 +313,8 @@ def motion_atria_BC(atrial_mesh_path: str, atrial_uvc_path: str, chamber: str, m
 		raise ValueError('Chamber must be either "la" or "ra"')
 	
 	settings = load_json(map_settings)
-	uvcs_z = np.loadtxt(os.path.join(atrial_uvc_path, chamber, 'uvc_z.dat'), dtype=float)
-	uvcs_phi = np.loadtxt(os.path.join(atrial_uvc_path, chamber, 'uvc_phi.dat'), dtype=float)
+	uvcs_z = np.loadtxt(os.path.join(atrial_uvc_path, f'{chamber}.uvc_z.dat'), dtype=float)
+	uvcs_phi = np.loadtxt(os.path.join(atrial_uvc_path, f'{chamber}.uvc_phi.dat'), dtype=float)
 
 	map_phi = np.zeros((uvcs_phi.shape[0],))
 	begin_interp_aorta_side = settings[chamber]['begin_interp_aorta_side']

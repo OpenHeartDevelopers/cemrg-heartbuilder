@@ -33,17 +33,21 @@ NP=20
 
 
 class CarpWrapper(CommandRunner): 
-    def __init__(self, heart_folder, debug=False, log_dir=DEFAULT_LOG_DIR) -> None:
-        self.super().__init__()
-        fch_meshname = 'myocardium_bayer'
-        _heart_folder = heart_folder
-        _angles = FIBRE_ANGLES
-        _debug = False
-        bcmd = BasicCommands()
-        mw = MeshtoolWrapper()
+    def __init__(self, heart_folder='', debug=False, log_dir=DEFAULT_LOG_DIR) -> None:
+        super().__init__(debug, log_dir)
+        self.fch_meshname = 'myocardium_bayer'
+        self._heart_folder = heart_folder
+        self._angles = FIBRE_ANGLES
+        self._debug = False
+        self.bcmd = BasicCommands()
+        self.mw = MeshtoolWrapper()
     
     # helper functions 
     def HEART(self, folder):
+        if self._heart_folder == '':
+            msg = "Heart main folder not set"
+            milog.error(msg)
+            raise ValueError(msg)
         return os.path.join(self._heart_folder, folder)
     
     def SURF(self, folder, which):
