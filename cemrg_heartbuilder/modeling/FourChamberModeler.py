@@ -34,15 +34,14 @@ NP=20
 
 
 class FourChamberModeler(): 
-    def __init__(self, heart_folder='', debug=False, log_dir=DEFAULT_LOG_DIR) -> None:
-        super().__init__(debug, log_dir)
+    def __init__(self, heart_folder='', debug=False) -> None:
         self.fch_meshname = 'myocardium_bayer'
         self._heart_folder = heart_folder
         self._angles = FIBRE_ANGLES
         self._debug = False
         self.bcmd = BasicCommands()
-        self.mw = MeshtoolWrapper()
-        self.carp_runner = CarpWrapper()
+        self.mw = MeshtoolWrapper(debug=debug)
+        self.carp_runner = CarpWrapper(debug=debug)
         self.subdirs = SDIR 
     
     # helper functions 
