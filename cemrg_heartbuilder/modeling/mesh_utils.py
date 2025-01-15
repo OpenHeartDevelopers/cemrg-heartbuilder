@@ -619,7 +619,6 @@ def separate_FEC_lvrv(elem_file,
 	logger.info('Done')
 
 	logger.info('Reading fec tags...')
-	print(f'\n\n\n fec_elem_file: {fec_elem_file} \n\n\n') ## offline modification
 	elem_fec = fu.read_tets(fec_elem_file)
 	fec_tags = elem_fec[:,-1]
 	logger.info('Done')

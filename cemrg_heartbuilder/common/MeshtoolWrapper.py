@@ -46,10 +46,10 @@ class MeshtoolWrapper(CommandRunner) :
 
     def convert(self, imsh_path, omsh_path, ifmt='', ofmt='vtk') :
         cmd = f'meshtool convert -imsh={imsh_path} -omsh={omsh_path} -ofmt={ofmt}'
+        exts = ['elem', 'pts'] if ofmt == 'carp_txt' else ['vtk']
         if ifmt != '' :
             cmd += f' -ifmt={ifmt}'
-        ofmt_str = 'vtk' if ofmt == 'vtk_bin' else ofmt
-        self.run_command(cmd, [f'{omsh_path}.{ofmt_str}'])
+        self.run_command(cmd, [f'{omsh_path}.{ext}' for ext in exts])
 
     def simplify_topology(self, msh_path, outmsh_path, neigh=50, ifmt='carp_txt', ofmt='carp_txt') :
         if not self.simplify_topology_available :
