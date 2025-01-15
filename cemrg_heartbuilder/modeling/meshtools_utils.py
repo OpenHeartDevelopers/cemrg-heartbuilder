@@ -53,27 +53,31 @@ def find_and_append(list_of_files, prefix) :
 
 def keep_n_connected_components(cc_list, folder, keep_n=2) : 
 	logger.info(f"Checking connected component size and keeping {keep_n} largest ...")
-	if len(cc_list) > keep_n : 
-		cc_size = np.zeros((len(cc_list),),dtype=int)
-		for i,cc in enumerate(cc_list):
-			surf = read_elem(f"{folder}/{cc}.elem",el_type="Tr",tags=False)
-			cc_size[i] = surf.shape[0]
-			
-		cc_list_old = copy.deepcopy(cc_list)
-		sorted_size = np.argsort(cc_size)
+	if len(cc_list) < keep_n:
+		msg = f"Less than {keep_n} connected components found..."
+		logger.error(msg)
+		raise Exception(msg)
+
+	output_cc_list = []
+	cc_size = np.zeros((len(cc_list),),dtype=int)
+	for i,cc in enumerate(cc_list):
+		surf = read_elem(f"{folder}/{cc}.elem",el_type="Tr",tags=False)
+		cc_size[i] = surf.shape[0]
 		
-		output_cc_list = []
-		for ix in range(keep_n) :
-			keep_this = cc_list_old[sorted_size[-ix-1]]
-			print(f"Keeping {keep_this}")
-			output_cc_list.append(keep_this)
-			# cc_list[ix] = keep_this
-		
-		bcmd = BasicCommands()
-		bcmd._verbose = True 
-		for ix in range(len(cc_list)-keep_n):
-			bcmd.myrm(f"{folder}/{cc_list_old[sorted_size[ix]]}.*")
+	cc_list_old = copy.deepcopy(cc_list)
+	sorted_size = np.argsort(cc_size)
 	
+	for ix in range(keep_n) :
+		keep_this = cc_list_old[sorted_size[-ix-1]]
+		print(f"Keeping {keep_this}")
+		output_cc_list.append(keep_this)
+		# cc_list[ix] = keep_this
+	
+	bcmd = BasicCommands()
+	bcmd._verbose = True 
+	for ix in range(len(cc_list)-keep_n):
+		bcmd.myrm(f"{folder}/{cc_list_old[sorted_size[ix]]}.*")
+
 	return output_cc_list
 
 # meshtool wrappers 
