@@ -24,4 +24,4 @@ echo "MESH: $original_mesh"
 python $SCRIPTS_DIR/main_fec.py --heartFolder ${INPUT_heartFolder} \
                                     --original_mesh ${original_mesh} \
                                     --input_tags_setup ${input_tags} \
-                                    --lvrv_tags ${lvrv_tags}"
+                                    --lvrv_tags ${lvrv_tags}
