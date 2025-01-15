@@ -33,12 +33,12 @@ def main(args):
 	original_tags = load_json(input_tags)
 	new_tags = load_json(lvrv_tags)
       
-	myo_av_fec_bb = os.path.join(heartFolder,"/pre_simulation/myocardium_AV_FEC_BB")
-	myo_av_fec_bb_output = os.path.join(heartFolder,"/sims_folder/myocardium_AV_FEC_BB_lvrv")
+	myo_av_fec_bb = os.path.join(heartFolder,"pre_simulation/myocardium_AV_FEC_BB")
+	myo_av_fec_bb_output = os.path.join(heartFolder,"sims_folder/myocardium_AV_FEC_BB_lvrv")
 	separate_FEC_lvrv(f"{original_mesh}.elem",
                            f"{myo_av_fec_bb}.elem",
-                           os.path.join(heartFolder, "/sims_folder/LV_endo.surf"),
-                           os.path.join(heartFolder, "/sims_folder/RV_endo.surf"),
+                           os.path.join(heartFolder, "sims_folder/LV_endo.surf"),
+                           os.path.join(heartFolder, "sims_folder/RV_endo.surf"),
                            f"{myo_av_fec_bb}_lvrv.elem",
                            original_tags,
                            new_tags)                                                                       

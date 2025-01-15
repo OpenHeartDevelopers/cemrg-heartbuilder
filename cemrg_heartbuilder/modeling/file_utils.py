@@ -163,7 +163,7 @@ def write_tets_ln(filename, elem, ln):
 			fp.write('Ln {} {} {}\n'.format(int(cn[0]),int(cn[1]),int(cn[2])))
 
 def write_tets(filename,elem):
-	write_tets_ln(filename,elem, ln=[])
+	write_tets_ln(filename,elem, ln=np.empty((0,3), dtype=int))
 
 def write_lon(lon,filename):
 	logger.info(f'Writing {filename}...')
