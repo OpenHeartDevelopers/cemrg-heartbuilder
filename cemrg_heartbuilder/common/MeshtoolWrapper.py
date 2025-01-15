@@ -14,15 +14,12 @@ class MeshtoolWrapper(CommandRunner) :
 
         self.simplify_cmd = ''
         self.simplify_topology_available = False
-
-        self._find_simplify_topology_path()
+        if self.meshtool_path != '' :
+            self._find_simplify_topology_path()
 
         
     def _find_simplify_topology_path(self) :
         # walk meshtool_path and find standalones folder
-        if self.meshtool_path == '' :
-            self.logger.error('Meshtool path not set. Simplify topology will not be available')
-            return
         
         standalone_path = os.path.join(self.meshtool_path, 'standalones')
         if not os.path.exists(standalone_path) :

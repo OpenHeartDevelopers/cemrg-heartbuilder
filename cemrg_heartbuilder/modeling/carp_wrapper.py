@@ -9,6 +9,7 @@ import cemrg_heartbuilder.modeling.meshtools_utils as mu
 import cemrg_heartbuilder.modeling.mesh_utils as mmu
 import cemrg_heartbuilder.modeling.linalg_utils as lau
 from cemrg_heartbuilder.common.json_utils import load_json, save_json
+from cemrg_heartbuilder.modeling.uvc_landmarks import select_landmarks
 
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
@@ -134,7 +135,7 @@ class CarpWrapper(CommandRunner):
         self.run_command(cmd)
 
     # main functions
-    def main_uvc_process(self, input_tags: str, etags:str, apex_septum:str, msh_subpath =SDIR['mesh']): 
+    def main_uvc_process(self, input_tags: str, etags:str, apex_septum:str, msh_subpath=SDIR['mesh']): 
         meshname = self.HEART(msh_subpath)
 
         milog.info(" ## Calculating UVCs for the BiV mesh ##")
@@ -154,6 +155,8 @@ class CarpWrapper(CommandRunner):
         ndata_list = [self.SURF_FOLDER(n) for n in ndata_list]
         output_name = self.SURF_FOLDER('BiV/uvc/laplace')
         self.w_GlVTKConvert(model_name, ndata_list, output_name, trim_names=True)
+
+        select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
 
         milog.info(" ## Calculating UVCs for the la mesh ##")
         la_etags = self.SURF_FOLDER_LA('la/etags.sh')
