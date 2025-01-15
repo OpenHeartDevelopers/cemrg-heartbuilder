@@ -3,7 +3,7 @@ import sys
 import argparse
 import warnings
 
-from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
+from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -12,9 +12,9 @@ def main(args):
 	heart_folder = args.heartFolder
 	atrium = args.atrium
     
-	carp_runner = CarpWrapper(heart_folder=heart_folder)
-	carp_runner.set_log_dir(os.path.join(heart_folder, 'logs'))
-	carp_runner.main_surf_to_volume_process(atrium)
+	fch_runner = FourChamberModeler(heart_folder=heart_folder)
+	fch_runner.set_log_dir(os.path.join(heart_folder, 'logs'))
+	fch_runner.main_surf_to_volume_process(atrium)
 
 if __name__ == '__main__':
 

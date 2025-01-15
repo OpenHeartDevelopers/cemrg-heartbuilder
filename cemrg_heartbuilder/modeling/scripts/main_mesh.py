@@ -6,7 +6,7 @@ import warnings
 
 from cemrg_heartbuilder.common.json_utils import *
 from cemrg_heartbuilder.modeling.meshtools_utils import *
-from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
+from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -31,9 +31,9 @@ def main(args):
 	meshname_rel = os.path.relpath(meshname,heart_folder)
 	output_folder_rel = os.path.relpath(output_folder,heart_folder)
 	
-	carp_runner = CarpWrapper(heart_folder=heart_folder)
-	carp_runner.set_log_dir(os.path.join(output_folder, 'logs'))
-	carp_runner.main_mesh_process(meshname_rel, args.surface, args.input_tags_setup, args.raa_apex_file, outdir=output_folder_rel)
+	fch_runner = FourChamberModeler(heart_folder=heart_folder)
+	fch_runner.set_log_dir(os.path.join(output_folder, 'logs'))
+	fch_runner.main_mesh_process(meshname_rel, args.surface, args.input_tags_setup, args.raa_apex_file, outdir=output_folder_rel)
 
 
 	# biatrial_folder = output_folder+'/biatrial/'

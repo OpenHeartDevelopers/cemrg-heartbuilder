@@ -2,7 +2,7 @@ import os
 import sys
 
 from cemrg_heartbuilder.modeling.file_utils import *
-from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
+from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -13,10 +13,10 @@ def main(args):
 
 	warnings.warn("The following executables should be in your PATH: carp.pt, igbextract, GlVTKConvert.")
     
-	carp_runner = CarpWrapper(heart_folder=args.heartFolder)
-	carp_runner.set_log_dir(os.path.join(args.heartFolder, 'logs'))
+	fch_runner = FourChamberModeler(heart_folder=args.heartFolder)
+	fch_runner.set_log_dir(os.path.join(args.heartFolder, 'logs'))
     
-	carp_runner.main_laplace_process(args.atrium, args.parfile)
+	fch_runner.main_laplace_process(args.atrium, args.parfile)
 
 
 if __name__ == '__main__':

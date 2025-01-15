@@ -6,7 +6,7 @@ import sys
 import subprocess
 
 # from cemrg_heartbuilder.modeling.mesh_utils import correct_fibres
-from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
+from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -31,12 +31,13 @@ def main(args):
 	beta_endo = args.beta_endo
 	beta_epi = args.beta_epi
      
-	carp_runner = CarpWrapper(heart_folder=heartFolder)
-	carp_runner.set_log_dir(os.path.join(heartFolder, 'logs'))
-	carp_runner.set_fibres_angles(alpha_endo, alpha_epi, beta_endo, beta_epi)
-	fibres_angles = carp_runner.get_fibres_angles()
+	fch_runner = FourChamberModeler(heart_folder=heartFolder)
+	fch_runner.set_log_dir(os.path.join(heartFolder, 'logs'))
+	fch_runner.set_fibres_angles(alpha_endo, alpha_epi, beta_endo, beta_epi)
+	
+	fibres_angles = fch_runner.get_fibres_angles()
      
-	carp_runner.main_fibres_process(mshPath, fchPath, fchName, angles_dict=fibres_angles)
+	fch_runner.main_fibres_process(mshPath, fchPath, fchName, angles_dict=fibres_angles)
 
 	# # ----------------------------------------------------------------------------------------------
 	# # Calculating fibres on the BiV mesh
