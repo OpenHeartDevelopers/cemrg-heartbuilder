@@ -21,6 +21,8 @@ def main(args):
 	input_tags = args.input_tags_setup
 	lvrv_tags = args.lvrv_tags
 	original_mesh = args.original_mesh
+      
+	print(f' ARGS: {args}')
 
 	# ----------------------------------------------------------------------------------------------
 	# Splitting the FEC
