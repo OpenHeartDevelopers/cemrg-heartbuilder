@@ -60,7 +60,7 @@ class FourChamberModeler():
         
         self.subdirs[type] = folder_name
 
-    def MESH(self, folder) : 
+    def MESH(self, folder='') : 
         return os.path.join(self.HEART(self.subdirs['mesh']), folder)
     
     def SURF(self, folder, which):
@@ -84,7 +84,6 @@ class FourChamberModeler():
         self._angles = angles
 
     def set_log_dir(self, log_dir):
-        super().set_log_dir(log_dir)
         self.mw.set_log_dir(log_dir)
         self.carp_runner.set_log_dir(log_dir)
     

@@ -45,7 +45,6 @@ class CarpWrapper(CommandRunner):
 
     def set_log_dir(self, log_dir):
         super().set_log_dir(log_dir)
-        self.mw.set_log_dir(log_dir)
     
     def set_fibres_angles(self, alpha_endo, alpha_epi, beta_endo, beta_epi):
         self._angles = {
@@ -69,7 +68,7 @@ class CarpWrapper(CommandRunner):
         return mshname
         
     # wraps 
-    def w_mguvc(self, model:str, input:str, output:str, tags:str, odir:str, np=NP, laplace_solution=True, id=''):
+    def w_mguvc(self, model:str, input:str, output:str, np:int, tags:str, odir:str, laplace_solution=True, id=''):
         id_str = f' --ID={id}' if id else ''
 
         cmd = f'mguvc {id_str} --model-name {model} --input-model {input} --output-model {output} --np {np} --tags-file {tags} --output-dir {odir}'

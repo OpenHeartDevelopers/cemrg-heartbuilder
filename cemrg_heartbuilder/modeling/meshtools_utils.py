@@ -1168,7 +1168,9 @@ def meshtool_extract_epi_endo_surfs(mesh,presimFolder,input_tags):
 	surfaces_ids = []
 	surf_orientated_out = False
 	i = 0
+        print(f'\n\n Number of surfs {len(surfs)}, pts {len(pts)}, surf_cogs {len(surf_cogs)}  ')
 	while surf_orientated_out == False:
+                print(f'\tAt index: {i}') 
 		surf_orientated_out = mshu.query_outwards_surf(surfs[i],pts[i],surf_cogs[i])
 		if surf_orientated_out == True:
 			logger.info(f"		{surf_heart_CC[i]} is the epicardium")

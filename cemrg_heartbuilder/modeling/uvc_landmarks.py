@@ -1,7 +1,8 @@
 import numpy as np 
 import os
 
-from cemrg_heartbuilder.modeling.file_utils import read_pts, write_pts, write_vtx, read_vtx 
+from cemrg_heartbuilder.modeling.file_utils import read_pts, write_vtx, read_vtx 
+from cemrg_heartbuilder.modeling.motion_volume import write_pts 
 from cemrg_heartbuilder.common.json_utils import load_json
 from cemrg_heartbuilder.modeling.mesh_utils import extract_tags
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
