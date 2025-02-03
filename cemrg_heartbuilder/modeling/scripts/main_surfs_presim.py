@@ -19,6 +19,11 @@ def main(args):
 	warnings.warn("MAKE SURE INPUT TAGS ARE CORRECT")
 
 	input_tags = load_json(args.input_tags_setup)
+	try : 
+		print(f"input_tags[FEC]: {input_tags['FEC']}")
+	except KeyError:
+		input_tags['FEC'] = input_tags['FEC_LV']
+		print(f"input_tags[FEC_LV]: {input_tags['FEC_LV']}")
 
 	heartFolder = args.heartFolder
 	bivFolder = args.bivFolder

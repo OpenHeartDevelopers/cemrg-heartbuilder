@@ -6,7 +6,7 @@ import meshio
 
 import cemrg_heartbuilder.modeling.mesh_utils as mshu 
 
-from cemrg_heartbuilder.modeling.file_utils import read_nod_eidx, write_surf_caroline, read_elem, read_pts
+from cemrg_heartbuilder.modeling.file_utils import read_nod_eidx, write_surf_caroline, read_elem, read_pts, read_carp_mesh
 from cemrg_heartbuilder.modeling.distance_utils import find_landmarks, find_raa_base, find_SVC_IVC_geodesic
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
@@ -618,154 +618,72 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
 	epi_endo_CC = keep_n_connected_components(epi_endo_CC, tmp_folder, keep_n=3)
 
 	# Find CoGs of surfaces
-	pts0 = read_pts(os.path.join(tmp_folder, f"{epi_endo_CC[0]}.pts"))
-	surf0 = read_elem(os.path.join(tmp_folder, f"{epi_endo_CC[0]}.elem"),el_type="Tr",tags=False)
-
-	pts1 = read_pts(os.path.join(tmp_folder, f"{epi_endo_CC[1]}.pts"))
-	surf1 = read_elem(os.path.join(tmp_folder, f"{epi_endo_CC[1]}.elem"),el_type="Tr",tags=False)
-
-	pts2 = read_pts(os.path.join(tmp_folder, f"{epi_endo_CC[2]}.pts"))
-	surf2 = read_elem(os.path.join(tmp_folder, f"{epi_endo_CC[2]}.elem"),el_type="Tr",tags=False)
+	pts0, surf0 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[0]), el_type="Tr", tags=False)
+	pts1, surf1 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[1]), el_type="Tr", tags=False)
+	pts2, surf2 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[2]), el_type="Tr", tags=False)
 
 	cog0 = np.mean(pts0,axis=0)
 	cog1 = np.mean(pts1,axis=0)
 	cog2 = np.mean(pts2,axis=0)
 
 	# Find CoG for LV blood pool
-	mesh_pts = read_pts(f"{mesh}.pts")
-	mesh_elem = read_elem(f"{mesh}.elem",el_type="Tt",tags=True)
+	mesh_pts, mesh_elem = read_carp_mesh(mesh, el_type="Tt", tags=True)
 
 	lv_pts_idx = []
 	for i,e in enumerate(mesh_elem):
 		if e[4] == int(tags_list_vent[0]):	
-			lv_pts_idx.append(int(e[1]))
-			lv_pts_idx.append(int(e[2]))
-			lv_pts_idx.append(int(e[3]))
-
+			lv_pts_idx.extend([int(e[1]), int(e[2]), int(e[3])])
+	
 	lv_pts_idx = np.unique(lv_pts_idx)
-	lv_pts = np.zeros((lv_pts_idx.shape[0],3))
-
-	for i,p in enumerate(lv_pts_idx):
-		lv_pts[i] = mesh_pts[p]
+	lv_pts = mesh_pts[lv_pts_idx]
 
 	cog_lv = np.mean(lv_pts,axis=0)
 
-
 	# Finding distance between surface CoGs and LV_BP CoG
-	dist0 = np.zeros((1,3))
-	dist1 = np.zeros((1,3))
-	dist2 = np.zeros((1,3))
+	dist0 = np.linalg.norm(cog_lv - cog0)
+	dist1 = np.linalg.norm(cog_lv - cog1)
+	dist2 = np.linalg.norm(cog_lv - cog2)
 
-	for i,c in enumerate(cog_lv):
-		dist0[:,i] = c - cog0[i]
-		dist1[:,i] = c - cog1[i]
-		dist2[:,i] = c - cog2[i]
 
-	dist0 = np.linalg.norm(dist0)
-	dist1 = np.linalg.norm(dist1)
-	dist2 = np.linalg.norm(dist2)
+	epi_found = False
+	count = 0
+	surfs_dict = {0: (pts0, surf0, dist0), 1: (pts1, surf1, dist1), 2: (pts2, surf2, dist2)}
+	while not epi_found or count < 3:
+		wortking_pts = surfs_dict[count][0]
+		working_surf = surfs_dict[count][1]
+		is_outward = np.zeros((working_surf.shape[0],),dtype=int)
 
-	######## Checking orientation of surface normals on surf0 ########
-	epi = 'not_yet_found'
-	is_outward = np.zeros((surf0.shape[0],),dtype=int)
-	for i,t in enumerate(surf0):
-		v0 = pts0[t[1],:] - pts0[t[0],:]
-		v0 = v0/np.linalg.norm(v0)
+		for i,t in enumerate(working_surf):
+			p0, p1, p2 = wortking_pts[t[0]], wortking_pts[t[1]], wortking_pts[t[2]]
+			v0 = p1 - p0
+			v0 /= np.linalg.norm(v0)
 
-		v1 = pts0[t[2],:] - pts0[t[0],:]
-		v1 = v1/np.linalg.norm(v1)
+			v1 = p2 - p0
+			v1 /= np.linalg.norm(v1)
 
-		n = np.cross(v0,v1)
-		n = n/np.linalg.norm(n)
+			n = np.cross(v0,v1)
+			n /= np.linalg.norm(n)
 
-		dot_prod = np.dot(cog0-pts0[t[0],:],n)
+			dot_prod = np.dot(cog0 - p0,n) 
+			is_outward[i] = 1 if dot_prod < 0 else 0
 
-		if dot_prod<0:
-			is_outward[i] = 1
+		if np.sum(is_outward)/working_surf.shape[0] > 0.7:
+			epi_found = True
+			epi = count
+			lv_endo = (count + 1) % 3
+			rv_endo = (count + 2) % 3
 
-	if np.sum(is_outward)/surf0.shape[0]>0.7:
-		logger.info(f'{epi_endo_CC[0]} is the epicardium')
-		epi = 0 
+			# check distances
+			if surfs_dict[lv_endo][2] < surfs_dict[rv_endo][2]:
+				lv_endo, rv_endo = rv_endo, lv_endo
+			
+			logger.info(f'{epi_endo_CC[epi]} is the epicardium [{epi}]')
+			logger.info(f'{epi_endo_CC[lv_endo]} is the LV endocardium [{lv_endo}]')
+			logger.info(f'{epi_endo_CC[rv_endo]} is the RV endocardium [{rv_endo}]')
 		
-		if dist1 < dist2:
-			logger.info(f'{epi_endo_CC[1]} is the LV endocardium')
-			logger.info(f'{epi_endo_CC[2]} is the RV endocardium')
-			lv_endo = 1
-			rv_endo = 2
-		else:
-			logger.info(f'{epi_endo_CC[1]} is the RV endocardium')
-			logger.info(f'{epi_endo_CC[2]} is the LV endocardium')
-			rv_endo = 1
-			lv_endo = 2
+		count += 1
 
-	if epi == 'not_yet_found':
-		######## Checking orientation of surface normals on surf1 ########
-		is_outward = np.zeros((surf1.shape[0],),dtype=int)
-		for i,t in enumerate(surf1):
-			v0 = pts1[t[1],:] - pts1[t[0],:]
-			v0 = v0/np.linalg.norm(v0)
-
-			v1 = pts1[t[2],:] - pts1[t[0],:]
-			v1 = v1/np.linalg.norm(v1)
-
-			n = np.cross(v0,v1)
-			n = n/np.linalg.norm(n)
-
-			dot_prod = np.dot(cog1-pts1[t[0],:],n)
-
-			if dot_prod<0:
-				is_outward[i] = 1
-
-		if np.sum(is_outward)/surf1.shape[0]>0.7:
-			logger.info(f'{epi_endo_CC[1]} is the epicardium')
-			epi = 1 
-	
-			if dist0 < dist2:
-				logger.info(f'{epi_endo_CC[0]} is the LV endocardium')
-				logger.info(f'{epi_endo_CC[2]} is the RV endocardium')
-				lv_endo = 0
-				rv_endo = 2
-			else:
-				logger.info(f'{epi_endo_CC[0]} is the RV endocardium')
-				logger.info(f'{epi_endo_CC[2]} is the LV endocardium')
-				rv_endo = 0
-				lv_endo = 2
-
-	if epi == 'not_yet_found':
-		######## Checking orientation of surface normals on surf2 ########
-		is_outward = np.zeros((surf2.shape[0],),dtype=int)
-		for i,t in enumerate(surf2):
-			v0 = pts2[t[1],:] - pts2[t[0],:]
-			v0 = v0/np.linalg.norm(v0)
-
-			v1 = pts2[t[2],:] - pts2[t[0],:]
-			v1 = v1/np.linalg.norm(v1)
-
-			n = np.cross(v0,v1)
-			n = n/np.linalg.norm(n)
-
-			dot_prod = np.dot(cog2-pts2[t[0],:],n)
-
-			if dot_prod<0:
-				is_outward[i] = 1
-
-		if np.sum(is_outward)/surf2.shape[0]>0.7:
-			logger.info(f'{epi_endo_CC[2]} is the epicardium')
-			epi = 2 
-	
-			if dist0 < dist1:
-				logger.info(f'{epi_endo_CC[0]} is the LV endocardium')
-				logger.info(f'{epi_endo_CC[1]} is the RV endocardium')
-				lv_endo = 0
-				rv_endo = 1
-			else:
-				logger.info(f'{epi_endo_CC[0]} is the RV endocardium')
-				logger.info(f'{epi_endo_CC[1]} is the LV endocardium')
-				rv_endo = 0
-				lv_endo = 1
-
-
-	if epi == 'not_yet_found':
+	if not epi_found:
 		logger.exception("Surfaces could not be identified. Program terminated.")
 		raise Exception("Surfaces could not be identified. Program terminated.")
 
@@ -846,6 +764,10 @@ def meshtool_extract_la_surfaces(mesh,surf_folder,input_tags):
 	epi_endo_CC = find_and_append(tmp_files, "epi_endo_CC")
 	epi_endo_CC = keep_n_connected_components(epi_endo_CC, tmp_folder, keep_n=2)
 
+	if len(epi_endo_CC) < 2:
+		logger.exception("Could not find 2 connected components. Program terminated.")
+		raise Exception("Could not find 2 connected components. Program terminated.")
+
 	# Find CoGs of surfaces
 	pts0 = read_pts(os.path.join(tmp_folder, f"{epi_endo_CC[0]}.pts"))
 	surf0 = read_elem(os.path.join(tmp_folder, f"{epi_endo_CC[0]}.elem"),el_type="Tr",tags=False)
@@ -916,6 +838,10 @@ def meshtool_extract_ra_surfaces(mesh,surf_folder,input_tags):
 	tmp_files = os.listdir(tmp_folder)
 	epi_endo_CC = find_and_append(tmp_files, "epi_endo_CC")
 	epi_endo_CC = keep_n_connected_components(epi_endo_CC, tmp_folder, keep_n=2)
+
+	if len(epi_endo_CC) < 2:
+		logger.exception("Could not find 2 connected components. Program terminated.")
+		raise Exception("Could not find 2 connected components. Program terminated.")
 
 	# Find CoGs of surfaces
 	pts0 = read_pts(os.path.join(tmp_folder, f"{epi_endo_CC[0]}.pts"))

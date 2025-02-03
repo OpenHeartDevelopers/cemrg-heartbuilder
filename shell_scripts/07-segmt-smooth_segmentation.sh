@@ -34,8 +34,3 @@ python $SCRIPTS_DIR/7_smooth_segmentation.py -dir $BDIR \
                                             --segtools-dir $SEGTOOLS_DIR \
                                             --convert-to-inr \
                                             --debug # shows output of segtools
-
-
-echo 
-echo "Please make sure that the correct environment is set for the SEGTOOLS folder"
-echo 

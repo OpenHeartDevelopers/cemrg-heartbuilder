@@ -10,7 +10,19 @@ from cemrg_heartbuilder.common.config import configure_logging
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 logger = configure_logging(log_name=__name__)
 	
+def read_carp_mesh(filename, elem_type='Tt',read_tags=True) : 
+	logger.info(f'Reading {filename}...')
+	if 'elem' in filename : 
+		filename = filename.replace('.elem','')
+	elif 'pts' in filename : 
+		filename = filename.replace('.pts','')
 	
+	pts = read_pts(f'{filename}.pts')
+	elem = read_elem(f'{filename}.elem',el_type=elem_type,tags=read_tags)
+	
+	return pts,elem
+
+
 def read_pts(filename):
 	logger.info(f'Reading {filename}...')
 	return np.loadtxt(filename, dtype=float, skiprows=1)

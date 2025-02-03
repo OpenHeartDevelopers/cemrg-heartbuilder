@@ -43,6 +43,12 @@ def main(args):
 	MESHNAME_AV="myocardium_AV"
 	MESHNAME_FEC="myocardium_AV_FEC"
 	MESHNAME_BB="myocardium_AV_FEC_BB"
+      
+	try: 
+		logger.info(f'input tags [FEC] : {input_tags["FEC"]}')
+	except KeyError:
+		logger.info(f'input tags [FEC_LV] : {input_tags["FEC_LV"]}')
+		input_tags["FEC"] = input_tags["FEC_LV"]
 
 	# ----------------------------------------------------------------------------------------------
 	# Defining the AV separating plane
