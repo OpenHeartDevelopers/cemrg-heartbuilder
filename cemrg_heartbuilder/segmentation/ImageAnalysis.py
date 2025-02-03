@@ -704,23 +704,25 @@ class ImageAnalysis:
     def exchange_many_labels(self, input_image: sitk.Image, old_labels: dict, new_labels: dict) -> sitk.Image:
         input_array = self.itk2array(input_image)
         labels_to_reprocess = [] 
+        new_label_count = 1 
         for old_l, new_l in zip(old_labels, new_labels):
             if old_l == new_l:
                 self.logger.info(f'Old label {old_l} is the same as new label {new_l}. Skip...')
                 continue
         
-        # if new label exists in old labels, then set it to a new one, larger thatn all the old labels
-        if new_l in old_labels :
-            new_l_aux = max(old_labels) + 1
-            self.logger.info(f'New label {new_l} already exists in old labels. Setting it to a new label {new_l_aux}...')
-            input_array[np.equal(input_array, new_l)] = new_l_aux
-            input_array[np.equal(input_array, old_l)] = new_l
+            # if new label exists in old labels, then set it to a new one, larger thatn all the old labels
+            if new_l in old_labels :
+                new_l_aux = max(old_labels) + new_label_count
+                self.logger.info(f'New label {new_l} already exists in old labels. Setting it to a new label {new_l_aux}...')
+                input_array[np.equal(input_array, new_l)] = new_l_aux
+                input_array[np.equal(input_array, old_l)] = new_l
 
-            labels_to_reprocess.append((new_l_aux, new_l))
-        else :
-            self.logger.info(f'Exchanging label {old_l} with {new_l}...')
-            input_array[np.equal(input_array, old_l)] = new_l
-        
+                labels_to_reprocess.append((new_l_aux, new_l))
+                new_label_count += 1
+            else :
+                self.logger.info(f'Exchanging label {old_l} with {new_l}...')
+                input_array[np.equal(input_array, old_l)] = new_l
+
         for old_l, new_l in labels_to_reprocess :
             print(f'Exchanging label {old_l} with {new_l}...')
             input_array[np.equal(input_array, old_l)] = new_l
