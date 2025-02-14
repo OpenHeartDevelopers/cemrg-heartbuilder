@@ -50,15 +50,29 @@ def read_lon(filename):
 	logger.info(f'Reading {filename}...')
 	return np.loadtxt(filename, dtype=float, skiprows=1)
 
-def get_polydata(filename) -> vtk.vtkPolyData:
+DATA_TYPES = ['polydata', 'ugrid' ]
+def read_vtk(filename, input_type='polydata') : 
+	if input_type not in DATA_TYPES:
+		error_msg = f"Input type not recognised. Accepted: {DATA_TYPES}"
+		logger.error(error_msg)
+		raise Exception(error_msg)
+	
+	if input_type == 'polydata':
+		reader = vtk.vtkPolyDataReader() 
+	else : # ugrid
+		reader = vtk.vtkUnstructuredGridReader()
+	
 	logger.info(f'Reading {filename}...')
+	reader.SetFileName(filename)
+	reader.Update()
 
-	polydata_reader = vtk.vtkPolyDataReader()
+	return reader.GetOutput()
 
-	polydata_reader.SetFileName(filename)
-	polydata_reader.Update()
+def get_polydata(filename) -> vtk.vtkPolyData:
+	return read_vtk(filename, input_type='polydata')
 
-	return polydata_reader.GetOutput()
+def get_ugrid(filename) -> vtk.vtkUnstructuredGrid:
+	return read_vtk(filename, input_type='ugrid')
 
 def read_surf_polydata(filename):
 

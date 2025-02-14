@@ -701,7 +701,7 @@ class ImageAnalysis:
 
         return image_origin
     
-    def exchange_many_labels(self, input_image: sitk.Image, old_labels: dict, new_labels: dict) -> sitk.Image:
+    def exchange_many_labels(self, input_image: sitk.Image, old_labels: list, new_labels: list) -> sitk.Image:
         input_array = self.itk2array(input_image)
         labels_to_reprocess = [] 
         new_label_count = 1 
@@ -716,7 +716,7 @@ class ImageAnalysis:
                 self.logger.info(f'New label {new_l} already exists in old labels. Setting it to a new label {new_l_aux}...')
                 input_array[np.equal(input_array, new_l)] = new_l_aux
                 input_array[np.equal(input_array, old_l)] = new_l
-
+                
                 labels_to_reprocess.append((new_l_aux, new_l))
                 new_label_count += 1
             else :
