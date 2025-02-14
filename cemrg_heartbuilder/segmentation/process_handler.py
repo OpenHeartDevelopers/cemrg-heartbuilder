@@ -88,22 +88,7 @@ def pad_image(input_arguments) :
     seg_array = fcp.load_image_array(seg_name)
     
     fcp.save_origin_spacing(f'{inputs.path2originjson}.bak', True) # overwrite the origin and spacing
-
-    points_data_dict = inputs.get_points_data()
-    changing_points_data = points_data_dict is not None
-    if changing_points_data :
-        logger.info('Saving points data backup')
-        _, path2points, _ = inputs.get_file_paths()
-        dirname = os.path.dirname(path2points)
-        fname = os.path.basename(path2points)
-        fname += '.bak'
-        
-        save_json(points_data_dict, os.path.join(dirname, fname))
-
-    padded_array = fcp.pad_image(seg_array, pad_size, points_data_dict)
-    
-    if changing_points_data :
-        save_json(points_data_dict, path2points)
+    padded_array = fcp.pad_image(seg_array, pad_size)
     
     fcp.save_origin_spacing(inputs.path2originjson, True) # overwrite the origin and spacing
     fcp.save_image_array(padded_array, output_name)

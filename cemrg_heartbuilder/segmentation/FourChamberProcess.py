@@ -179,14 +179,14 @@ class FourChamberProcess:
         for ix in range(3):
             origin[ix] = origin[ix] - pad_size * spacing[ix]
 
-        if points_dict != "":
-            self.logger.info("Padding manual points...")
-            for key in points_dict:
-                pt = points_dict[key]
-                world_pt = self.voxel_to_world(pt)
-                world_pt_pad = [world_pt[ix] - (pad_size*spacing[ix]) for ix in range(3)]
-                pt_pad = self.this_world_to_voxel(world_pt_pad)
-                points_dict[key] = pt_pad
+        # if points_dict != "":
+        #     self.logger.info("Padding manual points...")
+        #     for key in points_dict:
+        #         pt = points_dict[key]
+        #         world_pt = self.voxel_to_world(pt)
+        #         world_pt_pad = [world_pt[ix] - (pad_size*spacing[ix]) for ix in range(3)]
+        #         pt_pad = self.this_world_to_voxel(world_pt_pad)
+        #         points_dict[key] = pt_pad
         
         self.set_origin_spacing(origin, spacing)
         return padded_array

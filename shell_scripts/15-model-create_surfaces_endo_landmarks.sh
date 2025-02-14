@@ -23,7 +23,7 @@ mkdir -p ${heart_name}/atrial_fibres
 MESHNAME="${heart_name}/surfaces_uvc/myocardium_bayer_60_-60"
 UACFOLDER="${heart_name}/atrial_fibres/UAC/"
 
-python main_mesh.py --meshname ${MESHNAME} \
+python $SCRIPTS_DIR/main_mesh.py --meshname ${MESHNAME} \
                         --outdir ${UACFOLDER} \
                         --raa_apex_file ${heart_name}/raa_apex.txt \
                         --input_tags_setup ${parfiles}/tags_atrial_fibres.json \
