@@ -21,8 +21,8 @@ def main(args):
 	meshname = args.meshname
 	output_folder = args.outdir
 
-	heart_folder = args.heart_folder
-	if args.heart_folder == '':
+	heart_folder = args.heartFolder
+	if args.heartFolder == '':
     	# heartFolder is the folder between meshname and output_folders
 		logger.info('Getting heart_folder from common path between meshname and output_folder')
 		heart_folder = os.path.commonpath([meshname,output_folder])

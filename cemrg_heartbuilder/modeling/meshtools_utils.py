@@ -90,7 +90,7 @@ def extract_surface_wrapper(meshname, surf_path, tag_base, ofmt_str='vtk', to_pr
 	mshtl = MeshtoolWrapper()
 	log_dir = os.path.join(os.path.basename(surf_path), 'logs')
 	mshtl.set_log_dir(log_dir)
-	mshtl.extract_surface(meshname, surf_path, ofmt_str, tag_base)
+	mshtl.extract_surface(meshname, surf_path, ofmt=ofmt_str, op_tag_base=tag_base)
 	
 
 def extract_mesh_wrapper(meshname, submesh, tag_base, to_print=True) :
@@ -197,7 +197,7 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 	for surf_type, msg, my_tag_end in surf_params:
 		logger.info(msg)
-		mshtl.extract_surface(meshname, TMP(surf_type), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+		mshtl.extract_surface(meshname, TMP(surf_type), op_tag_base=f'{tag_la_string}:{my_tag_end}', ofmt='vtk')
 
 
 
@@ -219,11 +219,11 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			mshtl.extract_surface(meshname, TMP(surf), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+			mshtl.extract_surface(meshname, TMP(surf), op_tag_base=f'{tag_la_string}:{my_tag_end}', ofmt='vtk')
 	
 
 	logger.info("Extracting PV planes...")
-	mshtl.extract_surface(meshname, TMP("pv_planes"), f'{tag_la_string}:{tag_pv_planes_string}', ofmt_str='vtk')
+	mshtl.extract_surface(meshname, TMP("pv_planes"), op_tag_base=f'{tag_la_string}:{tag_pv_planes_string}', ofmt='vtk')
 
 	if export_sup_inf and surface=="endo":
 
@@ -246,11 +246,11 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			mshtl.extract_surface(meshname, TMP(surf), f'{tag_la_string}:{my_tag_end}', ofmt_str='vtk')
+			mshtl.extract_surface(meshname, TMP(surf), op_tag_base=f'{tag_la_string}:{my_tag_end}', ofmt='vtk')
 	
 	
 	logger.info("Extracting LA surface...")
-	mshtl.extract_surface(meshname, TMP("la"), f'{tag_la_string}-{tag_la_rm_string}', ofmt_str='vtk')
+	mshtl.extract_surface(meshname, TMP("la"), op_tag_base=f'{tag_la_string}-{tag_la_rm_string}', ofmt='vtk')
 
 	surf_params = [
 		("la_lv", "Extracting LA and LV intersection...", tag_la_string, tag_lv_string),
@@ -261,7 +261,7 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 	for surf, msg, my_tag_init, my_tag_end in surf_params:
 		logger.info(msg)
-		mshtl.extract_surface(meshname, TMP(surf), f'{my_tag_init}:{my_tag_end}', ofmt_str='vtk')
+		mshtl.extract_surface(meshname, TMP(surf), op_tag_base=f'{my_tag_init}:{my_tag_end}', ofmt='vtk')
 
 
 
@@ -280,7 +280,7 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 		for surf, msg, my_tag_end in surf_params:
 			logger.info(msg)
-			mshtl.extract_surface(meshname, TMP(surf), f'{tag_ra_string}:{my_tag_end}', ofmt_str='vtk')
+			mshtl.extract_surface(meshname, TMP(surf), op_tag_base=f'{tag_ra_string}:{my_tag_end}', ofmt='vtk')
 	
 
 	surf_params = [
@@ -292,7 +292,7 @@ def meshtool_extract_surfaces(meshname, output_folder, tags_setup, export_sup_in
 
 	for surf, msg, my_tag_init, my_tag_end, my_conn in surf_params:
 		logger.info(msg)
-		mshtl.extract_surface(meshname, TMP(surf), f'{my_tag_init}{my_conn}{my_tag_end}', ofmt_str='vtk')
+		mshtl.extract_surface(meshname, TMP(surf), op_tag_base=f'{my_tag_init}{my_conn}{my_tag_end}', ofmt='vtk')
 
 	logger.info("Extracting LA surface connected components...")
 	mshtl.extract_unreachable(TMP("la.surfmesh.vtk"), TMP('la_cc'), ofmt=['vtk', 'carp_txt'])
@@ -1196,8 +1196,8 @@ def combine_elem_dats(heartFolder,presimFolder):
 	mshtl.interpolate_node2elem(ATRIUM('la'), f"{DAT('la')}.dat", f"{DAT('la')}_e.dat")
 	mshtl.interpolate_node2elem(ATRIUM('ra'), f"{DAT('ra')}.dat", f"{DAT('ra')}_e.dat")
 
-	mshtl.insert_data(msh_name, ATRIUM('la'), f"{DAT('la')}_e.dat", ODAT('la'), mode='1')
-	mshtl.insert_data(msh_name, ATRIUM('ra'), f"{DAT('ra')}_e.dat", ODAT('ra'), mode='1')
+	mshtl.insert_data(msh_name, ATRIUM('la'), f"{DAT('la')}_e.dat", f"{ODAT('la')}.dat", mode='1')
+	mshtl.insert_data(msh_name, ATRIUM('ra'), f"{DAT('ra')}_e.dat", f"{ODAT('ra')}.dat", mode='1')
 
 	mshu.combine_rot_coords(presimFolder)
 	elem_dat_name = "elem_dat_UVC_ek_combined"

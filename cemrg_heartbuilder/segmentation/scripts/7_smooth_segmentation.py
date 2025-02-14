@@ -36,33 +36,41 @@ def check_file_exists(file_path):
     if not os.path.exists(file_path):
         print(f"File {file_path} not found")
         raise FileNotFoundError(f"File {file_path} not found")
+    else :
+        print(f"File {file_path} found")
+
 def main(args) :
     base_dir = args.directory
     inputname = os.path.basename(args.input)
     outputname = os.path.basename(args.output)
-
-    labels_file = args.labels_file 
-    params = Parameters(label_file=labels_file)
-    params.apply_modifications(getattr(args, 'modify_label', []))
-
-    tags = params.get_smoothing_tags_str()
-
-    resolution = parse_smoothing_parameter_str(args.resolution, 3, DEFAULT_RESOLUTION)
-    fuzz = parse_smoothing_parameter_str(args.fuzz, 1, DEFAULT_FUZZ)
-    padding = parse_smoothing_parameter_str(args.padding, 3, DEFAULT_PADDING)
-
+    
     input_path = os.path.join(base_dir, inputname)
     output_path = os.path.join(base_dir, outputname)
 
-    cmd = os.path.join(args.segtools_dir, 'segsmooth')
-    check_file_exists(cmd)
-    
     log_dir = os.path.join(base_dir, 'logs')
     runner = CommandRunner(debug=args.debug)
     runner.set_log_dir(log_dir)
 
-    cmd = f"{cmd} -l {tags} --fuzz-factor {fuzz} -r {resolution} --padding {padding} --voxel-units {input_path} {output_path}"
-    runner.run_command(cmd, [output_path])
+    if args.no_smoothing:
+        #  check smooth file exists
+        check_file_exists(output_path)
+
+    else :
+        labels_file = args.labels_file 
+        params = Parameters(label_file=labels_file)
+        params.apply_modifications(getattr(args, 'modify_label', []))
+
+        tags = params.get_smoothing_tags_str()
+
+        resolution = parse_smoothing_parameter_str(args.resolution, 3, DEFAULT_RESOLUTION)
+        fuzz = parse_smoothing_parameter_str(args.fuzz, 1, DEFAULT_FUZZ)
+        padding = parse_smoothing_parameter_str(args.padding, 3, DEFAULT_PADDING)
+
+        cmd = os.path.join(args.segtools_dir, 'segsmooth')
+        check_file_exists(cmd)
+
+        cmd = f"{cmd} -l {tags} --fuzz-factor {fuzz} -r {resolution} --padding {padding} --voxel-units {input_path} {output_path}"
+        runner.run_command(cmd, [output_path])
 
     if args.convert_to_inr:
         cmd = os.path.join(args.segtools_dir, 'segconvert')
@@ -79,6 +87,7 @@ if __name__ == '__main__':
     parser.add_argument('-i', '--input', type=str, required=True, help='Input segmentation file')
     parser.add_argument('-o', '--output', type=str, required=True, help='Output segmentation file')
     parser.add_argument('-segtools', '--segtools-dir', type=str, required=True, help='Path to segtools executables')
+    parser.add_argument('--no-smoothing', '-no-smoothing', action='store_true', help='Do not apply smoothing')
     parser.add_argument("--convert-to-inr", "-inr", action='store_true', help='Convert output to INR format')
     parser.add_argument("--debug", '-debug', action='store_true', help='Debug mode')
 
