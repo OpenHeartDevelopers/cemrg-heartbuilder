@@ -119,7 +119,7 @@ class MeshtoolWrapper(CommandRunner) :
         self.run_command(cmd) 
 
     def insert_submesh(self, msh, submsh, outmsh, ofmt) : 
-        cmd = f'meshtool insert mesh -msh={msh} -submsh={submsh} -outmsh={outmsh} -ofmt={ofmt}'
+        cmd = f'meshtool insert submesh -msh={msh} -submsh={submsh} -outmsh={outmsh} -ofmt={ofmt}'
         exts = ['pts', 'elem'] if ofmt == 'carp_txt' else ['vtk']
 
         self.run_command(cmd, [f'{outmsh}.{ext}' for ext in exts])

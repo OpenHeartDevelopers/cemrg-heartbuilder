@@ -88,20 +88,20 @@ def extract_surface_wrapper(meshname, surf_path, tag_base, ofmt_str='vtk', to_pr
 		raise Exception(f"ofmt_str must be one of {CHOICES}")
 	
 	mshtl = MeshtoolWrapper()
-	log_dir = os.path.join(os.path.basename(surf_path), 'logs')
+	log_dir = os.path.join(os.path.dirname(surf_path), 'logs')
 	mshtl.set_log_dir(log_dir)
 	mshtl.extract_surface(meshname, surf_path, ofmt=ofmt_str, op_tag_base=tag_base)
 	
 
 def extract_mesh_wrapper(meshname, submesh, tag_base, to_print=True) :
 	mshtl = MeshtoolWrapper()
-	log_dir = os.path.join(os.path.basename(submesh), 'logs')
+	log_dir = os.path.join(os.path.dirname(submesh), 'logs')
 	mshtl.set_log_dir(log_dir)
 	mshtl.extract_mesh(meshname, f'-tags={tag_base}', submesh, ifmt='carp_txt')
 	
 def map_wrapper(submesh, files_str, outdir, mode_str='m2s', to_print=True) : 
 	mshtl = MeshtoolWrapper()
-	log_dir = os.path.join(os.path.basename(submesh), 'logs')
+	log_dir = os.path.join(os.path.dirname(submesh), 'logs')
 	mshtl.set_log_dir(log_dir)
 	mshtl.map(submesh, files_str, outdir, mode_str)
 
@@ -497,7 +497,7 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
 	mshtl.set_log_dir(log_dir)
 
 	for key in landmarks_dic.keys(): 
-		bcmd.mymkdir(os.path.join(output_folder,key), full_path=True)
+		bcmd.mymkdir(os.path.join(output_folder,key))
 		for fn in landmarks_dic[key] : 
 			bcmd.mycp(os.path.join(output_folder,fn), os.path.join(output_folder,f"{key}/"))
 
@@ -618,16 +618,16 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
 	epi_endo_CC = keep_n_connected_components(epi_endo_CC, tmp_folder, keep_n=3)
 
 	# Find CoGs of surfaces
-	pts0, surf0 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[0]), el_type="Tr", tags=False)
-	pts1, surf1 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[1]), el_type="Tr", tags=False)
-	pts2, surf2 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[2]), el_type="Tr", tags=False)
+	pts0, surf0 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[0]), elem_type="Tr", read_tags=False)
+	pts1, surf1 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[1]), elem_type="Tr", read_tags=False)
+	pts2, surf2 = read_carp_mesh(os.path.join(tmp_folder, epi_endo_CC[2]), elem_type="Tr", read_tags=False)
 
 	cog0 = np.mean(pts0,axis=0)
 	cog1 = np.mean(pts1,axis=0)
 	cog2 = np.mean(pts2,axis=0)
 
 	# Find CoG for LV blood pool
-	mesh_pts, mesh_elem = read_carp_mesh(mesh, el_type="Tt", tags=True)
+	mesh_pts, mesh_elem = read_carp_mesh(mesh, elem_type="Tt", read_tags=True)
 
 	lv_pts_idx = []
 	for i,e in enumerate(mesh_elem):
@@ -967,12 +967,11 @@ def renaming_myo_files(surf_folder):
 
 	bcmd = BasicCommands()
 	for ext in list_of_extensions:
-		bcmd.mymv(os.path.join(surf_folder, f"BiV/myocardium.{ext}.vtx"), os.path.join(surf_folder, f"BiV/BiV.{ext}.vtx"))
+		src_file = os.path.join(surf_folder, f"tmp/myocardium.{ext}")
+		dst_file = os.path.join(surf_folder, f"BiV/BiV.{ext}")
 
-	# for ix, ext in enumerate(list_of_extensions):
-	# 	bcmd.mymv(os.path.join(surf_folder, f"BiV/myocardium.{ext}"), os.path.join(surf_folder, f"BiV/BiV.{ext}"))
-	# 	if ix > 0 :
-	# 		bcmd.mymv(os.path.join(surf_folder, f"BiV/myocardium.{ext}.vtx"), os.path.join(surf_folder, f"BiV/BiV.{ext}.vtx"))
+		bcmd.mymv(src_file, dst_file)
+		bcmd.mymv(f'{src_file}.vtx', f'{dst_file}.vtx')
 
 def meshtool_extract_la_for_UVCs(mesh,surf_folder,input_tags):
 	tags_list_la = extract_tags(input_tags,["LA"])

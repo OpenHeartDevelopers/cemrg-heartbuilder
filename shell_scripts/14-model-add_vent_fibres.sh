@@ -3,7 +3,8 @@ set -euo pipefail
 
 if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: 14-model-add_vent_fibres.sh <INPUT_heartFolder> <carp_root>'
+    >&2 echo 'Usage: 14-model-add_vent_fibres.sh <INPUT_heartFolder> <carp_root> [MESHPATH]'
+    
     exit 1
 fi
 

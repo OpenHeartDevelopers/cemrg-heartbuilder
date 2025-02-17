@@ -19,8 +19,10 @@ def main(args):
     
 	fch_runner = FourChamberModeler(heart_folder=heartFolder)
 	fch_runner.set_log_dir(os.path.join(heartFolder, 'logs'))
+	fch_runner.set_sdir_type('mesh', args.meshing_folder)
     
-	fch_runner.main_uvc_process(args.input_tags_setup, etagsFolder, args.apex_septum_setup, mesh)
+    # main_uvc_process(self, input_tags: str, etags:str, apex_septum:str, msh_subpath=SDIR['mesh'])
+	fch_runner.main_uvc_process(args.input_tags_setup, etagsFolder, args.apex_septum_setup, args.meshing_folder)
 
 
 if __name__ == '__main__':

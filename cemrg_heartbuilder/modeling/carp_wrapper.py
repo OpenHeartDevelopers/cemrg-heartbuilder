@@ -77,8 +77,13 @@ class CarpWrapper(CommandRunner):
         self.run_command(cmd)
 
     def w_GlVTKConvert(self, meshname:str, nodedata_list:list, elemdata_list:list, output:str, trim_names = True, out_fmt=''):
-        nodedata = ' -n '.join([n for n in nodedata_list])
-        elemdata = ' -e '.join([e for e in elemdata_list])
+        def get_data_list_str(data_list, prefix):
+            data_str = ''
+            for data in data_list:
+                data_str += f' -{prefix} {data}'
+            return data_str
+        nodedata = get_data_list_str(nodedata_list, 'n')
+        elemdata = get_data_list_str(elemdata_list, 'e')
         outfmt = f' -F {out_fmt}' if out_fmt else ''
 
         cmd = f'GlVTKConvert -m {meshname} {nodedata} {elemdata} {outfmt} -o {output}'
@@ -87,10 +92,12 @@ class CarpWrapper(CommandRunner):
         self.run_command(cmd)
     
     def w_GlRuleFibres(self, meshname:str, uvc_apba:str, uvc_epi:str, uvc_lv:str, uvc_rv:str, output:str, angles_dic=FIBRE_ANGLES, type='biv'):
-        angles_str = ' '.join([f'-{k} {v}' for k,v in angles_dic.items()]) # -alpha_endo 60 -alpha_epi -60 -beta_endo -65 -beta_epi 25
-        cmd = f'GlRuleFibres -m {meshname} -t {type} -a {uvc_apba} -e {uvc_epi} -l {uvc_lv} -r {uvc_rv} {angles_str} -o {output}'
-
+        angles_str = ' '.join([f'--{k} {v}' for k,v in angles_dic.items()]) # --alpha_endo 60 --alpha_epi -60 --beta_endo -65 --beta_epi 25
+        cmd = f'GlRuleFibers -m {meshname} -t {type} -a {uvc_apba} -e {uvc_epi} -l {uvc_lv} -r {uvc_rv} {angles_str} -o {output}'
         self.run_command(cmd)
+
+    def w_GlRuleFibers(self, meshname:str, uvc_apba:str, uvc_epi:str, uvc_lv:str, uvc_rv:str, output:str, angles_dic=FIBRE_ANGLES, type='biv'):
+        self.w_GlRuleFibres(meshname, uvc_apba, uvc_epi, uvc_lv, uvc_rv, output, angles_dic, type)
 
     def w_GlElemCenters(self, meshname:str, output:str, fmt='0', pstrat='0'):
         cmd = f'GlElemCenters -m {meshname} -f {fmt} -p {pstrat} -o {output}'

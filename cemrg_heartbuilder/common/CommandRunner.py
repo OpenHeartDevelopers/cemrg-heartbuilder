@@ -63,10 +63,17 @@ class CommandRunner:
             print(result.stderr, file=sys.stderr)
 
         if result.returncode != 0:
-            error_log_name = os.path.join(self._log_dir, f"{command_name}_error.log")
-            self.logger.error(f"Error running command: {command}")
-            self._write_error_log(error_log_name, command, result)
-            raise Exception(f"Error running command: {command} (see {error_log_name})")
+            # Check if the known benign error appears in stderr.
+            if "Caught exception 'unordered_map::at()'" in result.stderr:
+                self.logger.warning(
+                    f"Ignoring known non-critical error in command '{command_name}': {result.stderr.strip()}"
+                )
+                # Optionally, you can adjust the return code or proceed with additional logic here.
+            else:
+                error_log_name = os.path.join(self._log_dir, f"{command_name}_error.log")
+                self.logger.error(f"Error running command: {command}")
+                self._write_error_log(error_log_name, command, result)
+                raise Exception(f"Error running command: {command} (see {error_log_name})")
         else:
             if self._verbose:
                 self.logger.info(f"{command_name} successful")

@@ -5,6 +5,7 @@ import logging
 import numpy as np 
 import vtk
 from vtk.util import numpy_support
+import shutil 
 
 from cemrg_heartbuilder.common.config import configure_logging, DEFAULT_LOG_DIR
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
@@ -85,6 +86,14 @@ class BasicCommands(CommandRunner) :
         if self._verbose :
             self.logger.info(f"Created directory at {path}")
 	
+    def myrm_dir(self, path) :
+        """
+		Remove a directory at the given path.
+		"""
+        shutil.rmtree(path)
+        if self._verbose :
+            self.logger.info(f"Removed directory at {path}")
+							
     def myrm(self, path) :
         """
 		Remove a file at the given path. 
@@ -97,17 +106,26 @@ class BasicCommands(CommandRunner) :
         
         if self._verbose :
             self.logger.info(f"Removed file at {path}")
+
+    def mymv_dir(self, src, dst) :
+        """
+        Move a directory from source to destination.
+        """
+        shutil.move(src, dst)
+        if self._verbose :
+            self.logger.info(f"Moved directory from {src} to {dst}")
 	
     def mymv(self, src, dst) :
         """ 
 		Move a file from source to destination.	
 		"""
-        if platform.system() == "Windows" : 
-            os.rename(src, dst)
-        else :
-            cmd = f'mv {src} {dst}' 
-            self.run_command(cmd, expected_outputs=[dst])
-        # self.logger.info(f"Moved file from {src} to {dst}")
+        os.rename(src, dst)
+        # if platform.system() == "Windows" : 
+        #     os.rename(src, dst)
+        # else :
+        #     cmd = f'mv {src} {dst}' 
+        #     self.run_command(cmd, expected_outputs=[dst])
+        # # self.logger.info(f"Moved file from {src} to {dst}")
 		
     def make_tmp(self, path) : 
         """

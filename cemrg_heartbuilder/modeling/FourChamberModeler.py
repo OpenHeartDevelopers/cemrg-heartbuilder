@@ -80,7 +80,7 @@ class FourChamberModeler():
     def SURF_FOLDER_RA(self, folder) :
         return self.SURF(folder, 'uvc_ra')
 
-    def set_fibres_angles(self, angles:dict):
+    def set_fibres_angles_dict(self, angles:dict):
         self._angles = angles
 
     def set_log_dir(self, log_dir):
@@ -107,6 +107,24 @@ class FourChamberModeler():
             ext = f'.{ext}' if '.' not in ext else ext
             mshname += ext
         return mshname
+    
+    def check_dir_and_ask(self, path):
+        if os.path.exists(path):
+            # remove last slash
+            path = path[:-1] if path[-1] == '/' else path
+            msg = f"\nDirectory {path} already exists. Do you want to overwrite it? (y/n/b)"
+            msg += '\n\ny: yes, n: no, b: create backup'
+            milog.warning(msg)
+            response = input()
+            response_clean = response.strip()
+            if response_clean.lower() == 'y':
+                self.bcmd.myrm_dir(path)
+            elif response.lower() == 'b':
+                self.bcmd.mymv(path, f'{path}_backup')
+            else :
+                msg = "Cannot run CARP command without overwriting the directory (use b to create backup)"
+                milog.error(msg)
+                raise ValueError(msg)
         
     # main functions
     def main_uvc_process(self, input_tags: str, etags:str, apex_septum:str, msh_subpath=SDIR['mesh']):
@@ -117,6 +135,7 @@ class FourChamberModeler():
         biv_etags = self.SURF_FOLDER('BiV/etags.sh')
         model_name = self.SURF_FOLDER('BiV/BiV')
         odir = self.SURF_FOLDER('BiV/uvc/')
+        self.check_dir_and_ask(odir)
         
         self.bcmd.mycp(os.path.join(etags, 'etags.sh'), biv_etags)
         self.carp_runner.w_mguvc(model_name, 'biv', 'biv', NP, biv_etags, odir, laplace_solution=True)
@@ -124,12 +143,12 @@ class FourChamberModeler():
         ndata_list = ['BiV/uvc/BiV.uvc_phi.dat', 'BiV/uvc/BiV.uvc_z.dat', 'BiV/uvc/BiV.uvc_ven.dat', 'BiV/uvc/BiV.uvc_rho.dat']
         ndata_list = [self.SURF_FOLDER(n) for n in ndata_list]
         output_name = self.SURF_FOLDER('BiV/uvc/uvc')
-        self.carp_runner.w_GlVTKConvert(model_name, ndata_list, output_name, trim_names=True)
+        self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
         ndata_list = ['BiV/uvc/BiV.sol_apba_lap.dat', 'BiV/uvc/BiV.sol_rvendo_lap.dat', 'BiV/uvc/BiV.sol_endoepi_lap.dat', 'BiV/uvc/BiV.sol_lvendo_lap.dat']
         ndata_list = [self.SURF_FOLDER(n) for n in ndata_list]
         output_name = self.SURF_FOLDER('BiV/uvc/laplace')
-        self.carp_runner.w_GlVTKConvert(model_name, ndata_list, output_name, trim_names=True)
+        self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
         select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
 
@@ -137,6 +156,7 @@ class FourChamberModeler():
         la_etags = self.SURF_FOLDER_LA('la/etags.sh')
         model_name = self.SURF_FOLDER_LA('la/la')
         odir = self.SURF_FOLDER_LA('la/uvc/')
+        self.check_dir_and_ask(odir)
 
         self.bcmd.mycp(os.path.join(etags, 'etags_la.sh'), la_etags)
         self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, la_etags, odir, laplace_solution=True, id='$MESH/UVC_ek')
@@ -144,26 +164,27 @@ class FourChamberModeler():
         ndata_list = ['la/uvc/la.uvc_phi.dat', 'la/uvc/la.uvc_z.dat', 'la/uvc/la.uvc_ven.dat', 'la/uvc/la.uvc_rho.dat']
         ndata_list = [self.SURF_FOLDER_LA(n) for n in ndata_list]
         output_name = self.SURF_FOLDER_LA('la/uvc/uvc')
-        self.carp_runner.w_GlVTKConvert(model_name, ndata_list, output_name, trim_names=True)
+        self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
         milog.info(" ## Calculating UVCs for the ra mesh ##")
         ra_etags = self.SURF_FOLDER_RA('ra/etags.sh')
         model_name = self.SURF_FOLDER_RA('ra/ra')
         odir = self.SURF_FOLDER_RA('ra/uvc/')
+        self.check_dir_and_ask(odir)
 
         self.bcmd.mycp(os.path.join(etags, 'etags_ra.sh'), ra_etags)
-        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, ra_etags, output_name, laplace_solution=True, id='$MESH/UVC_ek')
+        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, ra_etags, odir, laplace_solution=True, id='$MESH/UVC_ek')
 
         ndata_list = ['ra/uvc/ra.uvc_phi.dat', 'ra/uvc/ra.uvc_z.dat', 'ra/uvc/ra.uvc_ven.dat', 'ra/uvc/ra.uvc_rho.dat']
         ndata_list = [self.SURF_FOLDER_RA(n) for n in ndata_list]
         output_name = self.SURF_FOLDER_RA('ra/uvc/uvc')
 
-        self.carp_runner.w_GlVTKConvert(model_name, ndata_list, output_name, trim_names=True)
+        self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
     def main_fibres_process(self, msh_path, fch_path, fch_name, angles_dict=FIBRE_ANGLES) :
         milog.info("## Calculating fibres on the BiV mesh ##" ) 
         MSHPATH = lambda x : os.path.join(msh_path, x)
-        self.set_fibres_angles(angles_dict)
+        self.set_fibres_angles_dict(angles_dict)
         
         meshname = MSHPATH('BiV')
         uvc_apba = MSHPATH('uvc/BiV.sol_apba_lap.dat')
@@ -191,7 +212,7 @@ class FourChamberModeler():
         self.mw.convert(meshname, f'{MSHPATH("BiV_fibres")}', ofmt='vtk')
 
         milog.info('## Copying myocardium mesh into surfaces folder ##') 
-        original_mesh_files = self.HEART('meshing/myocardium_OUT/myocardium.*') 
+        original_mesh_files = self.HEART(f'{SDIR["mesh"]}.*') 
         self.bcmd.mycp(original_mesh_files, fch_path) 
 
         milog.info('## Inserting in submesh ##')
@@ -231,16 +252,16 @@ class FourChamberModeler():
         self.bcmd.mymkdir(OUTD('Landmarks/RA'))
 
         cp_files = [
-            (OUTD("/LA_epi/prodLaLandmarks.txt"), OUTD("/Landmarks/LA/prodRaLandmarks.txt")),
-            (OUTD("/LA_epi/prodLaRegion.txt"), OUTD("/Landmarks/LA/prodRaRegion.txt")),
-            (OUTD("/RA_epi/prodRaLandmarks.txt"), OUTD("/Landmarks/RA/")),
-            (OUTD("/RA_epi/prodRaRegion.txt"), OUTD("/Landmarks/RA/"))
+            (OUTD("LA_epi/prodLaLandmarks.txt"), OUTD("Landmarks/LA/prodRaLandmarks.txt")),
+            (OUTD("LA_epi/prodLaRegion.txt"), OUTD("Landmarks/LA/prodRaRegion.txt")),
+            (OUTD("RA_epi/prodRaLandmarks.txt"), OUTD("Landmarks/RA/")),
+            (OUTD("RA_epi/prodRaRegion.txt"), OUTD("Landmarks/RA/"))
         ]
 
         for src, dst in cp_files:
             self.bcmd.mycp(src, dst)
 
-        self.bcmd.myrm(os.path.join(outdir, 'tmp'))
+        self.bcmd.myrm_dir(os.path.join(outdir, 'tmp')) # not sure this is OK to delete
 
         mu.recompute_raa_base(outdir, raa_apex, OUTD('RA_epi/prodRaRegion.txt'), scale=0.001, surface=surface)
         mu.scale_landmarks(OUTD('RA_epi/prodRaLandmarks.txt'), scale=0.001)
@@ -249,20 +270,20 @@ class FourChamberModeler():
         mu.scale_landmarks(OUTD('LA_epi/prodLaRegion.txt'), scale=0.001)
 
         cp_files = [
-            (OUTD("/LA_epi/prodLaLandmarks.txt"), OUTD("/LA_endo/prodLaLandmarks.txt")),
-            (OUTD("/LA_epi/prodLaRegion.txt"), OUTD("/LA_endo/prodLaRegion.txt")),	
-            (OUTD("/LA_epi/prodLaLandmarks.txt"), OUTD("/Landmarks/LA/prodRaLandmarks.txt")),
-            (OUTD("/LA_epi/prodLaRegion.txt"), OUTD("/Landmarks/LA/prodRaRegion.txt")),	
-            (OUTD("/RA_epi/prodRaLandmarks.txt"), OUTD("/RA_endo/prodRaLandmarks.txt")),
-            (OUTD("/RA_epi/prodRaRegion.txt"), OUTD("/RA_endo/prodRaRegion.txt")),
-            (OUTD("/RA_epi/prodRaLandmarks.txt"), OUTD("/Landmarks/RA/")),
-            (OUTD("/RA_epi/prodRaRegion.txt"), OUTD("/Landmarks/RA/"))
+            (OUTD("LA_epi/prodLaLandmarks.txt"), OUTD("LA_endo/prodLaLandmarks.txt")),
+            (OUTD("LA_epi/prodLaRegion.txt"), OUTD("LA_endo/prodLaRegion.txt")),	
+            (OUTD("LA_epi/prodLaLandmarks.txt"), OUTD("Landmarks/LA/prodRaLandmarks.txt")),
+            (OUTD("LA_epi/prodLaRegion.txt"), OUTD("Landmarks/LA/prodRaRegion.txt")),	
+            (OUTD("RA_epi/prodRaLandmarks.txt"), OUTD("RA_endo/prodRaLandmarks.txt")),
+            (OUTD("RA_epi/prodRaRegion.txt"), OUTD("RA_endo/prodRaRegion.txt")),
+            (OUTD("RA_epi/prodRaLandmarks.txt"), OUTD("Landmarks/RA/")),
+            (OUTD("RA_epi/prodRaRegion.txt"), OUTD("Landmarks/RA/"))
         ]
 
         for src, dst in cp_files:
             self.bcmd.mycp(src, dst)
 
-        self.bcmd.myrm(os.path.join(outdir, 'tmp'))
+        # self.bcmd.myrm_dir(os.path.join(outdir, 'tmp'))
 
         convert_list = [
             (OUTD('LA_endo/LA_endo.vtk'), OUTD('LA_endo/LA_only')),

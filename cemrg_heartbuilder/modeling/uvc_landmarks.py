@@ -57,7 +57,7 @@ def rotate_mesh(mesh_pts, rotation_matrix, fixed_point):
 
     return mesh_pts_rotated
 
-def find_apex(heartFolder,input_tags,chamber,biv_pts,biv_uvc_z,biv_uvc_v):
+def find_apex(heartFolder,input_tags,chamber,biv_pts,biv_uvc_z,biv_uvc_v, msh_subpath="meshing/myocardium_OUT/myocardium"):
     if chamber not in CHOICES_CHAMBER:
         msg = f"Chamber {chamber} not in {CHOICES_CHAMBER}"
         logger.error(msg)
@@ -66,7 +66,7 @@ def find_apex(heartFolder,input_tags,chamber,biv_pts,biv_uvc_z,biv_uvc_v):
     chamber_pts_name = f"{heartFolder}/surfaces_uvc_{chamber}/{chamber.lower()}/{chamber.lower()}"
     atrium_pts = read_pts(f"{chamber_pts_name}.pts")
 
-    rotation_matrix, valve_centre_pts = compute_rotation_matrix(heartFolder=heartFolder, chamber=chamber, input_tags=input_tags,biv_pts=biv_pts,biv_uvc_z=biv_uvc_z,biv_uvc_v=biv_uvc_v)
+    rotation_matrix, valve_centre_pts = compute_rotation_matrix(heartFolder=heartFolder, chamber=chamber, input_tags=input_tags,biv_pts=biv_pts,biv_uvc_z=biv_uvc_z,biv_uvc_v=biv_uvc_v, msh_subpath=msh_subpath)
     atrium_pts_rotated = rotate_mesh(mesh_pts=atrium_pts, rotation_matrix=rotation_matrix, fixed_point=valve_centre_pts)
     atrium_apex_idx = np.argmax(atrium_pts_rotated[:,2])
 
@@ -88,8 +88,8 @@ def select_landmarks(heartFolder, input_tags, msh_subpath="meshing/myocardium_OU
     biv_uvc_v = np.genfromtxt(f"{heartFolder}/surfaces_uvc/BiV/uvc/BiV.uvc_ven.dat")
     input_tags = load_json(input_tags)
 
-    LA_pts = find_apex(heartFolder,input_tags,"LA",biv_pts,biv_uvc_z,biv_uvc_v)
-    RA_pts = find_apex(heartFolder,input_tags,"RA",biv_pts,biv_uvc_z,biv_uvc_v)
+    LA_pts = find_apex(heartFolder,input_tags,"LA",biv_pts,biv_uvc_z,biv_uvc_v, msh_subpath=msh_subpath)
+    RA_pts = find_apex(heartFolder,input_tags,"RA",biv_pts,biv_uvc_z,biv_uvc_v, msh_subpath=msh_subpath)
 
     msh_tmp_dir = f'{heartFolder}/meshing/myocardium_OUT/tmp'
 
