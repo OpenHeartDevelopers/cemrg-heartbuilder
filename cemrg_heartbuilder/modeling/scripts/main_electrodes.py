@@ -108,6 +108,8 @@ def combine_electrode(vtx_file_list, vtx_file_out):
 	vtx_out = []
 	for v in vtx_file_list:
 		vtx_tmp = read_vtx(v)
+		vtx_tmp = np.atleast_1d(vtx_tmp)
+
 		vtx_out += list(vtx_tmp)
 
 	vtx_out = np.array(vtx_out)
@@ -117,7 +119,10 @@ def combine_electrode(vtx_file_list, vtx_file_out):
 
 def write_pts(pts,filename):
 
-	logger.info('Writing '+filename+'...')
+	logger.info(f'Writing {filename}...')
+	
+	# Ensure pts is a 2D array with shape (N, 3)
+	pts = np.atleast_2d(pts)
 
 	assert pts.shape[1] == 3
 	with open(filename, 'w') as fp:
@@ -137,7 +142,7 @@ def vtx2pts(vtx_file, pts_file):
 
 
 def main(args):
-
+	PRESIM = lambda x: os.path.join(args.heartFolder,"pre_simulation",x)
 	# We need the combined UVCs without the first line
 
 	bivuvc_file           = os.path.join(args.heartFolder,"surfaces_uvc","BiV","uvc","BiV.uvc")
@@ -147,33 +152,33 @@ def main(args):
 	os.system(cmd)
 
 	# We read the fascicle settings
-	f = open(args.fascicles_settings,"r")
-	fascicles_settings = json.load(f)
-	f.close()
+	with open(args.fascicles_settings,"r") as f:
+		fascicles_settings = json.load(f)
 
 	# ### Ventricular electrodes
 
 	define_fascicles_UVC(bivnod_file        = os.path.join(args.heartFolder,"surfaces_uvc","BiV","BiV.nod"),
 					 bivuvc_file        = bivuvc_file_no_header,
 					 fascicles_settings = fascicles_settings,
-					 output_folder      = os.path.join(args.heartFolder,"pre_simulation"))
+					 output_folder      = PRESIM(''))
 	
-	combine_electrode(vtx_file_list = [os.path.join(args.heartFolder,"pre_simulation",electrode) for electrode in ["LVsept.vtx","LVpost.vtx","LVant.vtx"]],
-					  vtx_file_out  = os.path.join(args.heartFolder,"pre_simulation","fascicles_lv.vtx"))
-	combine_electrode(vtx_file_list = [os.path.join(args.heartFolder,"pre_simulation",electrode) for electrode in ["RVsept.vtx","RVmod.vtx"]],
-					  vtx_file_out  = os.path.join(args.heartFolder,"pre_simulation","fascicles_rv.vtx"))
+	vtx_file_list_lv = [PRESIM(electrode) for electrode in ["LVsept.vtx","LVpost.vtx","LVant.vtx"]]
+	vtx_file_list_rv = [PRESIM(electrode) for electrode in ["RVsept.vtx","RVmod.vtx"]]
+
+	combine_electrode(vtx_file_list = vtx_file_list_lv, vtx_file_out  = PRESIM("fascicles_lv.vtx"))
+	combine_electrode(vtx_file_list = vtx_file_list_rv, vtx_file_out  = PRESIM("fascicles_rv.vtx"))
 	
 	# Atrial electrodes
 
 	create_SAN(heartFolder = args.heartFolder)
 
 	# For quality check
-	vtx2pts(vtx_file = os.path.join(args.heartFolder,"pre_simulation","fascicles_lv.vtx"),
-			pts_file = os.path.join(args.heartFolder,"pre_simulation","myocardium_AV_FEC_BB.pts"))
-	vtx2pts(vtx_file = os.path.join(args.heartFolder,"pre_simulation","fascicles_rv.vtx"),
-			pts_file = os.path.join(args.heartFolder,"pre_simulation","myocardium_AV_FEC_BB.pts"))
-	vtx2pts(vtx_file = os.path.join(args.heartFolder,"pre_simulation","SAN.vtx"),
-			pts_file = os.path.join(args.heartFolder,"pre_simulation","myocardium_AV_FEC_BB.pts"))
+	vtx2pts(vtx_file = PRESIM("fascicles_lv.vtx"),
+			pts_file = PRESIM("myocardium_AV_FEC_BB.pts"))
+	vtx2pts(vtx_file = PRESIM("fascicles_rv.vtx"),
+			pts_file = PRESIM("myocardium_AV_FEC_BB.pts"))
+	vtx2pts(vtx_file = PRESIM("SAN.vtx"),
+			pts_file = PRESIM("myocardium_AV_FEC_BB.pts"))
 					  
 					 
 if __name__ == '__main__':

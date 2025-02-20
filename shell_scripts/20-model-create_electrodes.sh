@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -lt 2 ] ; then
+if [ $# -lt 1 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 20-model-create_electrodes.sh <INPUT_heartFolder> '
     exit 1
