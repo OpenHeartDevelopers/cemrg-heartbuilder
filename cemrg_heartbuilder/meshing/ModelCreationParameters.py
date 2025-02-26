@@ -270,3 +270,45 @@ DEFAULT_FASCICLES_SETTINGS = {
 		"radius_rho": 0.05
 	}
 }
+
+## EP SIMS
+DEFAULT_EP_TAGS = {
+    "LV": 1,
+    "RV": 2,
+    "LA": 3,
+    "RA": 4,
+    "atria": [3,4],
+    "FEC_LV": 25,
+    "FEC_RV": 28,
+    "FEC_SV": 29,
+    "fast_endo": [25,28,29],
+    "BB": 26,
+    "AV_plane": [27],
+    "aorta": [5],
+    "pulmonary_artery": [6],
+    "vein_rings": [18,19,20,21,22,23,24],
+    "valve_planes": [7,8,9,10,11,12,13,14,15,16,17]
+}
+
+## 
+CV_F_V_SHARED = 0.407284
+CV_F_A_SHARED = 0.353259
+ANI_RATIO_V_SHARED = 0.272427
+ANI_RATIO_A_SHARED = 0.340049
+K_FEC_SHARED = 1.55631
+K_BB_SHARED = 1.65963
+
+DEFAULT_EP_VELOCITIES = {
+    "EP": {
+        "CV_f_v": CV_F_V_SHARED,
+        "CV_ventricles": CV_F_V_SHARED,
+        "ani_ratio_v": ANI_RATIO_V_SHARED,
+        "k_ventricles": ANI_RATIO_V_SHARED,
+        "k_FEC": K_FEC_SHARED,
+        "CV_f_a": CV_F_A_SHARED,
+        "CV_atria": CV_F_A_SHARED,
+        "ani_ratio_a": ANI_RATIO_A_SHARED,
+        "k_atria": ANI_RATIO_A_SHARED,
+        "k_BB": K_BB_SHARED
+    }
+}

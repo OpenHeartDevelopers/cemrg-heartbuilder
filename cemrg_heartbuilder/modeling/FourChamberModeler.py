@@ -22,7 +22,10 @@ SDIR = {
     'uvc' : 'surfaces_uvc',
     'uvc_la' : 'surfaces_uvc_LA',
     'uvc_ra' : 'surfaces_uvc_RA', 
-    'uac' : 'atrial_fibres/UAC'
+    'uac' : 'atrial_fibres/UAC',
+    'presims' : 'pre_simulation',
+    'sims' : 'sims_folder', 
+    'scenarios' : 'scenarios'
 }
 FIBRE_ANGLES = {
     'alpha_endo' : '60',
@@ -52,6 +55,9 @@ class FourChamberModeler():
             raise ValueError(msg)
         return os.path.join(self._heart_folder, folder)
     
+    def HEART_SUB(self, sdir, folder):
+        return os.path.join(self.HEART(SDIR[sdir]), folder)
+    
     def set_sdir_type(self, type, folder_name) : 
         if type not in SDIR.keys():
             msg = f"Invalid subfolder identifier: {type}"
@@ -79,6 +85,9 @@ class FourChamberModeler():
     
     def SURF_FOLDER_RA(self, folder) :
         return self.SURF(folder, 'uvc_ra')
+    
+    def SIMS(self, folder) :
+        return self.HEART_SUB('sims', folder)
 
     def set_fibres_angles_dict(self, angles:dict):
         self._angles = angles
