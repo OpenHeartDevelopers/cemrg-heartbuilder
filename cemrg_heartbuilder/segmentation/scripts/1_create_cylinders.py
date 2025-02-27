@@ -3,15 +3,7 @@ import argparse
 
 from cemrg_heartbuilder.segmentation.process_handler import create_cylinders_general
 
-def main(args) : 
-    """
-    Create cylinders for SVC, IVC, Ao, PArt
-
-    """
-    create_cylinders_general(args)
-
-
-if __name__ == '__main__':
+def get_parser() :
     parser = argparse.ArgumentParser(description='To run: python3 create_cylinders.py [path_to_points]', usage=main.__doc__)
     parser.add_argument("path_to_points")
     parser.add_argument("--points-json", "-pts", type=str, required=False, default="", help="Name of the json file containing the points")
@@ -29,5 +21,17 @@ if __name__ == '__main__':
     optional_group.add_argument("--physical-points", "-physical-points", action='store_true', help="Points file is in physical coordinates")
     optional_group.add_argument("--mm", "-mm", action='store_true', help="Calculate cylinder with mm units") 
 
+    return parser
+
+
+def main(args) : 
+    """
+    Create cylinders for SVC, IVC, Ao, PArt
+    """
+    create_cylinders_general(args)
+
+
+if __name__ == '__main__':
+    parser = get_parser()
     args = parser.parse_args()
     main(args)
