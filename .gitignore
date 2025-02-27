@@ -75,3 +75,6 @@ parameters/*.yaml
 parameters/*.json
 parameters/*.ini
 parameters/*.conf
+
+
+.qodo/**
