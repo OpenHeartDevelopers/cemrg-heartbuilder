@@ -131,4 +131,5 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
     output_sims_folder = os.path.join(scenario_path, 'simulations')
     fourch.bcmd.mymkdir(output_sims_folder) 
     for init_sim_pth in init_sims_list:
-        fourch.bcmd.mymv(f'{init_sim_pth}.dat', output_sims_folder)
+        init_sim_file = init_sim_pth.split('/')[-1]
+        fourch.bcmd.mymv(f'{init_sim_pth}.dat', os.path.join(output_sims_folder, f'{init_sim_file}.dat'))
