@@ -27,13 +27,13 @@ def main(args) :
     fourch = FourChamberModeler(args.heartFolder)
     fourch.set_sdir_type('sims', args.sims_folder)
     fourch.set_log_dir(args.simulations_output_folder)
-    meshpath = fourch.SIMS(args.simulation_mesh)
+    elempath = fourch.SIMS(f'{args.simulation_mesh}.elem')
 
     output_dic = get_simulation_dictionary(args.simulations_output_folder, args.scenario, args.num_sims, args.sims_folder)
     sim_output_folder = os.path.join(output_dic['scenario_path'], 'simulations') 
     tags = load_json(os.path.join(output_dic['json_param_path'], 'tags_EP.json'))
 
-    electrophysiology_output(sim_output_folder, meshpath, tags, args.start_sample, args.last_sample, args.output_file)
+    electrophysiology_output(sim_output_folder, elempath, tags, args.start_sample, args.last_sample, args.output_file)
 
 if __name__ == "__main__":
     parser = get_parser()
