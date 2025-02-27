@@ -111,4 +111,11 @@ class CarpWrapper(CommandRunner):
     def w_igbextract(self, igb:str, out:str):
         cmd = f'igbextract {igb} -o ascii -f 0 -F 0 -O {out}'
         self.run_command(cmd)
-        
+
+    def w_ekbatch(self, meshpath:str, initfiles_str:str, tags_str:str, tagfile='') : 
+        cmd = f'ekbatch -m {meshpath} {initfiles_str} {tags_str}'
+        outputs_str = initfiles_str.replace('.init', '.dat')
+        outputs_list = outputs_str.split(' ')
+        if tagfile:
+            cmd += f' --tagfile {tagfile}'
+        self.run_command(cmd, outputs_list)       

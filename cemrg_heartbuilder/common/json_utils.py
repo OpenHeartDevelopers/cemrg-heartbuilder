@@ -33,17 +33,22 @@ def load_json(filename, default_dict={}):
     logger.info(f"Reading {filename} file...")
     filename += ".json" if not filename.endswith(".json") else ""
 
-    if not os.path.exists(filename) and default_dict : 
-        logger.info(f"File {filename} not found. Saving and returning default dictionary.")
-        save_json(default_dict, filename)
-        return default_dict.copy()
+    set_default_json_if_not_found(filename, default_dict) 
 
     dct = {}
     with open(filename, "r") as f:
         dct = json.load(f, object_hook=numpy_hook)
     return dct
 
-
+def set_default_json_if_not_found(filename, default_dict={}):
+    filename += ".json" if not filename.endswith(".json") else ""
+    if not os.path.exists(filename) and default_dict : 
+        logger.warning(f"File {filename} not found. Saving and returning default dictionary.")
+        save_json(default_dict, filename)
+    elif os.path.exists(filename):
+        logger.info(f"File {filename} found.")
+    elif not default_dict:
+        logger.warning(f"File {filename} not found and no default dictionary provided.")
 
 
 
