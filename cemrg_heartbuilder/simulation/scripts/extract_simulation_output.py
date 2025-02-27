@@ -16,8 +16,6 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument('--simulation-mesh', '-simulation-mesh', type=str, help='Path to the simulation mesh', default='myocardium_AV_FEC_BB_lvrv')
     
     ep_output_group = parser.add_argument_group('Electrophysiology output')
-    ep_output_group.add_argument('--start-sample', '-start-sample', type=int, help='Start sample', default=0)
-    ep_output_group.add_argument('--last-sample', '-last-sample', type=int, help='Last sample', default=1)
     ep_output_group.add_argument('--output-filename', '-output-filename', type=str, help='Output filename', default='Y.txt')
 
     return parser
@@ -42,7 +40,7 @@ def main(args) :
     tags_modified["bachmann_bundle"] = [tags_modified["BB"]]
 
     output_path = os.path.join(sim_data_folder, args.output_filename)
-    electrophysiology_output(sim_output_folder, elempath, tags_modified, args.start_sample, args.last_sample, output_path)
+    electrophysiology_output(sim_output_folder, elempath, tags_modified, os.listdir(sim_output_folder), output_path)
 
 if __name__ == "__main__":
     parser = get_parser()

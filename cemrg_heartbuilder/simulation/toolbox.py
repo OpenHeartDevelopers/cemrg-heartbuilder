@@ -146,7 +146,7 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
         fourch.bcmd.mymv(f'{init_sim_pth}.dat', os.path.join(output_sims_folder, f'{init_sim_file}.dat'))
 
 
-def electrophysiology_output(simulation_output_folder, elem_file, tags, start_sample=0, last_sample=1, output_file='Y.txt'):
+def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_list, output_file='Y.txt'):
 
     logger.info('Reading mesh elem file...')
     elem = read_elem(elem_file, 'Tt', tags=True)
@@ -158,11 +158,11 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, start_sa
     V_VTX = np.unique(elem[V_EIDX,0:4].flatten())
     A_VTX = np.unique(elem[A_EIDX,0:4].flatten())
 
-    output = np.zeros((last_sample-start_sample+1,2))
+    output = np.zeros((len(sample_list),2))
 
     count = 0
-    for i in range(start_sample, last_sample + 1):
-        dat_file = os.path.join(simulation_output_folder, f'{i}.dat')
+    for dat_i in sample_list:
+        dat_file = os.path.join(simulation_output_folder, dat_i)
         if not os.path.exists(dat_file):
             logger.info(f"[WARNING] File {dat_file} not found. Skipping...")
             continue
