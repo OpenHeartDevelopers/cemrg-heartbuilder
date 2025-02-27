@@ -115,6 +115,7 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
     
     fourch = FourChamberModeler(submission_dic['heartFolder'])
     fourch.set_sdir_type('sims', submission_dic['sims_folder'])
+    fourch.set_log_dir(os.path.join(submission_dic['output_folder'], 'logs'))
 
     arguments = [fourch.SIMS(submission_dic['meshname'])] # meshname
     arguments.extend(init_sims_list)
