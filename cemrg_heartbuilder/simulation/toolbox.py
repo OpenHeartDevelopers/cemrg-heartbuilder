@@ -4,6 +4,7 @@ from cemrg_heartbuilder.common.json_utils import load_json, set_default_json_if_
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.meshing.ModelCreationParameters import DEFAULT_EP_VELOCITIES, DEFAULT_EP_TAGS
 from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
+from cemrg_heartbuilder.modeling.file_utils import read_elem 
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -67,6 +68,30 @@ def json_to_init(stimuli:str, tag_file:str, json_param_file:str, init_filename:s
 
     return ','.join(return_tags_list)  # No need to remove the first comma manually
 
+def get_simulation_dictionary(output_folder:str, scenario=1, num_sims=1, sims_folder='sims_folder') :
+    scenario_path = os.path.join(output_folder, 'scenarios', f'{scenario}')
+    json_param_path = os.path.join(scenario_path, 'json_files') 
+
+    bcmd = BasicCommands()
+    if not os.path.exists(json_param_path):
+        bcmd.mymkdir(json_param_path)
+    
+    init_file_path = os.path.join(scenario_path, 'data', 'init_files')
+    bcmd.mymkdir(init_file_path)
+    init_sims_list = [os.path.join(init_file_path, f'{sim_number}') for sim_number in range(num_sims)]
+
+    output_dic = {
+        'output_folder': output_folder,
+        'scenario': scenario,
+        'num_sims': num_sims,
+        'sims_folder': sims_folder,
+        'scenario_path': scenario_path,
+        'json_param_path': json_param_path,
+        'init_sims_list': init_sims_list
+    }
+
+    return output_dic
+
 def create_submission_files(heartFolder:str, output_folder:str, scenario=1, num_sims=1, sims_folder='sims_folder') :
     fourch = FourChamberModeler(heartFolder)
     fourch.set_sdir_type('sims', sims_folder)
@@ -77,35 +102,21 @@ def create_submission_files(heartFolder:str, output_folder:str, scenario=1, num_
     output_folder = os.path.join(output_folder, 'simulation_outputs') if output_folder == heartFolder else output_folder
     fourch.set_log_dir(os.path.join(output_folder, 'logs'))
 
-    scenario_path = os.path.join(output_folder, 'scenarios', f'{scenario}')
-    json_param_path = os.path.join(scenario_path, 'json_files') 
-
-    bcmd = BasicCommands()
-    if not os.path.exists(json_param_path):
-        bcmd.mymkdir(json_param_path)
+    output_dic = get_simulation_dictionary(output_folder, scenario, num_sims, sims_folder)
+    json_param_path = output_dic['json_param_path'] 
+    init_sims_list = output_dic['init_sims_list']
 
     tag_file = os.path.join(json_param_path, 'tags_EP.json')
     set_default_json_if_not_found(tag_file, DEFAULT_EP_TAGS)
-    
-    init_file_path = os.path.join(scenario_path, 'data', 'init_files')
-    bcmd.mymkdir(init_file_path)
-    init_sims_list = [os.path.join(init_file_path, f'{sim_number}') for sim_number in range(num_sims)]
 
     for sim_number, init_sim_pth in enumerate(init_sims_list):
         logger.info(f"Creating init file for simulation {sim_number}: [{init_sim_pth}]")
         tags_activated = json_to_init(stimuli, tag_file, os.path.join(json_param_path, f'{sim_number}.json'), f'{init_sim_pth}.init')
         logger.info(f"Tags activated: {tags_activated}")
     
-    output_dic = {
-        'heartFolder': heartFolder,
-        'output_folder': output_folder,
-        'scenario': scenario,
-        'num_sims': num_sims,
-        'sims_folder': sims_folder,
-        'scenario_path': scenario_path,
-        'tags_activated': tags_activated, 
-        'init_sims_list': init_sims_list
-    }
+    output_dic['heartFolder'] = heartFolder
+    output_dic['tag_file'] = tag_file
+    output_dic['tags_activated'] = tags_activated
 
     return output_dic
 
@@ -133,3 +144,33 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
     for init_sim_pth in init_sims_list:
         init_sim_file = init_sim_pth.split('/')[-1]
         fourch.bcmd.mymv(f'{init_sim_pth}.dat', os.path.join(output_sims_folder, f'{init_sim_file}.dat'))
+
+
+def electrophysiology_output(simulation_output_folder, elem_file, tags, start_sample=0, last_sample=1, output_file='Y.txt'):
+
+    logger.info('Reading mesh elem file...')
+    elem = read_elem(elem_file, 'Tt', tags=True)
+    # elem = np.loadtxt(elem_file,dtype=int,usecols=[1,2,3,4,5],skiprows=1)
+     
+    V_EIDX = np.where(np.isin(elem[:,-1],tags["ventricles"]+tags["fast_endo"])==1)[0] # fast_endo is the same as FEC in the tags
+    A_EIDX = np.where(np.isin(elem[:,-1],tags["atria"]+tags["bachmann_bundle"])==1)[0] # bachmann_bundle is the same as BB in the tags
+
+    V_VTX = np.unique(elem[V_EIDX,0:4].flatten())
+    A_VTX = np.unique(elem[A_EIDX,0:4].flatten())
+
+    output = np.zeros((last_sample-start_sample+1,2))
+
+    count = 0
+    for i in range(start_sample, last_sample + 1):
+        logger.info(f'Computing output for {i}.dat...')
+        AT = np.loadtxt(os.path.join(simulation_output_folder, f"{i}.dat"), dtype=float)
+        if np.min(AT[V_VTX]) < 0:
+            raise Exception("The ventricles contain a negative activation time.")
+        if np.min(AT[A_VTX]) < 0:
+            raise Exception("The atria contain a negative activation time.")
+            
+        output[count, 0] = np.max(AT[A_VTX]) - np.min(AT[A_VTX])
+        output[count, 1] = np.max(AT[V_VTX]) - np.min(AT[V_VTX])
+        count += 1
+
+    np.savetxt(output_file,output,fmt="%g")
