@@ -75,6 +75,8 @@ def create_submission_files(heartFolder:str, output_folder:str, scenario=1, num_
     stimuli = [fourch.SIMS(f) for f in stim_files] # Get the full path to the stimuli files
 
     output_folder = os.path.join(output_folder, 'simulation_outputs') if output_folder == heartFolder else output_folder
+    fourch.set_log_dir(os.path.join(output_folder, 'logs'))
+
     scenario_path = os.path.join(output_folder, 'scenarios', f'{scenario}')
     json_param_path = os.path.join(scenario_path, 'json_files') 
 
