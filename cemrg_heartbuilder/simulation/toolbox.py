@@ -164,7 +164,7 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, start_sa
     for i in range(start_sample, last_sample + 1):
         dat_file = os.path.join(simulation_output_folder, f'{i}.dat')
         if not os.path.exists(dat_file):
-            logger.error(f"File {dat_file} not found. Skipping...")
+            logger.info(f"[WARNING] File {dat_file} not found. Skipping...")
             continue
 
         logger.info(f'Computing output for {i}.dat...')
