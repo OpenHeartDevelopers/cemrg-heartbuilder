@@ -114,8 +114,8 @@ class CarpWrapper(CommandRunner):
 
     def w_ekbatch(self, meshpath:str, initfiles_str:str, tags_str:str, tagfile='') : 
         cmd = f'ekbatch {meshpath} {initfiles_str} {tags_str}'
-        outputs_str = initfiles_str.replace('.init', '.dat')
-        outputs_list = outputs_str.split(' ')
         if tagfile:
             cmd += f' --tagfile {tagfile}'
+            
+        outputs_list = [f'{ofile}.dat' for ofile in initfiles_str.split(' ')]
         self.run_command(cmd, outputs_list)       
