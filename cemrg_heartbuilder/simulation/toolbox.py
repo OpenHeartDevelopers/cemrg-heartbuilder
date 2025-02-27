@@ -163,7 +163,13 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, start_sa
     count = 0
     for i in range(start_sample, last_sample + 1):
         logger.info(f'Computing output for {i}.dat...')
-        AT = np.loadtxt(os.path.join(simulation_output_folder, f"{i}.dat"), dtype=float)
+        
+        dat_file = os.path.join(simulation_output_folder, f'{i}.dat')
+        if not os.path.exists(dat_file):
+            logger.warning(f"File {dat_file} not found. Skipping...")
+            continue
+
+        AT = np.loadtxt(dat_file, dtype=float)
         if np.min(AT[V_VTX]) < 0:
             raise Exception("The ventricles contain a negative activation time.")
         if np.min(AT[A_VTX]) < 0:
