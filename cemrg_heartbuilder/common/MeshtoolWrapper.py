@@ -43,7 +43,10 @@ class MeshtoolWrapper(CommandRunner) :
 
     def convert(self, imsh_path, omsh_path, ifmt='', ofmt='vtk') :
         cmd = f'meshtool convert -imsh={imsh_path} -omsh={omsh_path} -ofmt={ofmt}'
-        exts = ['elem', 'pts'] if ofmt == 'carp_txt' else ['vtk']
+        exts = ['elem', 'pts'] if ofmt == 'carp_txt' or ofmt == 'carp_bin' else ['vtk']
+        if ofmt == 'carp_bin' :
+            exts = ['belem', 'bpts']
+            
         if ifmt != '' :
             cmd += f' -ifmt={ifmt}'
         self.run_command(cmd, [f'{omsh_path}.{ext}' for ext in exts])

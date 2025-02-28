@@ -137,7 +137,7 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
         logger.info(f"Command to run simulations:\n\t{command_str}")
         return  
     
-    fourch.carp_runner.w_ekbatch(fourch.SIMS('myocardium_AV_FEC_BB_lvrv'), ' '.join(init_sims_list), submission_dic['tags_activated'])
+    fourch.carp_runner.w_ekbatch(fourch.SIMS(submission_dic['meshname']), ' '.join(init_sims_list), submission_dic['tags_activated'])
     
     output_sims_folder = os.path.join(scenario_path, 'simulations')
     fourch.bcmd.mymkdir(output_sims_folder) 
@@ -167,7 +167,7 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
             logger.info(f"[WARNING] File {dat_file} not found. Skipping...")
             continue
 
-        logger.info(f'Computing output for {i}.dat...')
+        logger.info(f'Computing output for {dat_i}...')
         AT = np.loadtxt(dat_file, dtype=float)
         if np.min(AT[V_VTX]) < 0:
             raise Exception("The ventricles contain a negative activation time.")

@@ -1,6 +1,7 @@
 import numpy as np
 import copy
 import meshio
+import pyvista as pv
 import vtk
 import os
 import sys
@@ -244,3 +245,13 @@ def setup_sim(heartFolder,presimFolder,electrodes_paths_array):
 	for electrode in electrodes_paths_array:
 		bcmd.mycp(electrode, os.path.join(sims_folder, os.path.basename(electrode)))
 
+def carp_to_pyvista(meshname: str) -> pv.UnstructuredGrid : 
+	pts, elem = read_carp_mesh(meshname, elem_type='Tt', read_tags=False)
+
+	tets = np.column_stack((np.ones((elem.shape[0],), dtype=int)*4, elem)).flatten()
+	cell_type = np.ones((elem.shape[0],), dtype=int)*vtk.VTK_TETRA
+
+	plt_msh = pv.UnstructuredGrid(tets, cell_type, pts)
+
+	return plt_msh
+	
