@@ -50,6 +50,8 @@ class MeshingParameters:
     def __init__(self, config_file=None):
         # Load default values
         self.config = configparser.ConfigParser()
+        self.config.optionxform = str  # Preserve case of keys
+        
         self.config.read_dict(MeshingParameters.DEFAULT_VALUES)
         self.logger = configure_logging("MeshingParameters")
 
