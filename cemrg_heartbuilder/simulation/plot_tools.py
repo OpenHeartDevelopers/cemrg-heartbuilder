@@ -9,6 +9,8 @@ from cemrg_heartbuilder.modeling.file_utils import carp_to_pyvista
 from cemrg_heartbuilder.common.json_utils import load_json
 from cemrg_heartbuilder.common.config import configure_logging
 
+from cemrg_heartbuilder.simulation.toolbox import MAX_AT
+
 logger = configure_logging(log_name=__name__)
 
 DEFAULT_CAMERA_SETTINGS = {
@@ -70,7 +72,7 @@ def make_activation_video(meshname:str, activation_file, video_folder, camera_fi
     act = np.loadtxt(activation_file, dtype=float)
 
     t0 = float(math.floor(np.min(act[act>0.0])))
-    tend = float(math.ceil(np.max(act[act<1000])))
+    tend = float(math.ceil(np.max(act[act<MAX_AT])))
     
     act[act < 0.0] = tend + 10.0
     count = 0

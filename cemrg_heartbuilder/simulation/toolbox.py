@@ -8,6 +8,10 @@ from cemrg_heartbuilder.modeling.file_utils import read_elem
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
+MAX_AT = 1000
+MAX_PROBLEMATIC_VTX = 100
+PROBLEMATIC_VTX_RANGE = [0.001, 0.005]
+
 def write_region_tags(f, tag_names, cv_name, k_name, tags, params, return_tags_list):
     for tag_name in tag_names:
         tag_value = int(tags[tag_name])
@@ -147,10 +151,32 @@ def run_ep_simulations(submission_dic:dict, run_simulations:bool) :
 
 
 def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_list, output_file='Y.txt'):
+    
+    def check_act(act, vtx, where_str):
+        vtx_res = vtx.copy()
+        problematic_vtx = np.where(act[vtx] >= MAX_AT)[0]
+
+        if problematic_vtx.size > MAX_PROBLEMATIC_VTX: 
+            msg = f"[WARNING] {problematic_vtx.size:,.0f} vertices in {where_str} have activation times > {MAX_AT}."
+            logger.error(msg)
+            raise Exception(msg)
+
+        if problematic_vtx.size > 0:
+            for i in problematic_vtx:
+                vertex_index = vtx_res[i]
+                logger.info(f"Vertex {vertex_index} in {where_str} has activation time > MAX_AT.")
+            
+            vtx_res = np.setdiff1d(vtx_res, vtx_res[problematic_vtx])
+            
+        # Check if there are negative activation times in the region.
+        if np.min(act[vtx_res]) < 0:
+            raise Exception(f"The {where_str} contain a negative activation time.")
+        
+        return vtx_res
 
     logger.info('Reading mesh elem file...')
     elem = read_elem(elem_file, 'Tt', tags=True)
-    # elem = np.loadtxt(elem_file,dtype=int,usecols=[1,2,3,4,5],skiprows=1)
+    # num_elems = elem.shape[0]
      
     V_EIDX = np.where(np.isin(elem[:,-1],tags["ventricles"]+tags["fast_endo"])==1)[0] # fast_endo is the same as FEC in the tags
     A_EIDX = np.where(np.isin(elem[:,-1],tags["atria"]+tags["bachmann_bundle"])==1)[0] # bachmann_bundle is the same as BB in the tags
@@ -168,14 +194,20 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
             continue
 
         logger.info(f'Computing output for {dat_i}...')
-        AT = np.loadtxt(dat_file, dtype=float)
-        if np.min(AT[V_VTX]) < 0:
-            raise Exception("The ventricles contain a negative activation time.")
-        if np.min(AT[A_VTX]) < 0:
-            raise Exception("The atria contain a negative activation time.")
+        act = np.loadtxt(dat_file, dtype=float)
+        
+        if np.count_nonzero(act > MAX_AT) > 0:
+            logger.warning(f"[WARNING] {np.count_nonzero(act > MAX_AT):,.0f} elements have activation times greater than {MAX_AT:,.0f}. Capping them to {MAX_AT:,.0f}.")
+            act[act > MAX_AT] = MAX_AT
+            np.savetxt(dat_file.replace('.dat', '_mod.dat'), act, fmt="%g")
+        
+        V_VTX = check_act(act, V_VTX, "ventricles")
+        A_VTX = check_act(act, A_VTX, "atria")
             
-        output[count, 0] = np.max(AT[A_VTX]) - np.min(AT[A_VTX])
-        output[count, 1] = np.max(AT[V_VTX]) - np.min(AT[V_VTX])
+        output[count, 0] = np.max(act[A_VTX]) - np.min(act[A_VTX])
+        output[count, 1] = np.max(act[V_VTX]) - np.min(act[V_VTX])
+
+        logger.info(f'Output for {dat_i}: Atria: {output[count,0]}, Ventricles: {output[count,1]}')
         count += 1
 
     np.savetxt(output_file,output,fmt="%g")
