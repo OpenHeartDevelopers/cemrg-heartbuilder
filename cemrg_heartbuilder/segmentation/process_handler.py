@@ -73,6 +73,21 @@ def get_origin_and_spacing(path2points:str, segmentation_name = "seg_corrected.n
             f.write(f'origin\n')
             f.write(f'spacing\n')
 
+def extract_origin_and_spacing(input_arguments) : 
+    logger.info("Extracting origin and spacing")
+    path2points = input_arguments.path_to_points
+    input_image_name = input_arguments.seg_name
+
+    input_name = os.path.join(path2points, input_image_name)
+
+    ima = ImageAnalysis(path2points)
+    im = ima.load_sitk_image(input_name)
+    origin, spacing = ima.extract_origin_and_spacing(im)
+
+    output_file = os.path.join(path2points, 'geometry.json')
+    save_json({'origin': origin, 'spacing': spacing}, output_file)
+
+
 def pad_image(input_arguments) :
     inputs, fcp = get_input_arguments(input_arguments)
     fcp.is_mri = input_arguments.is_mri

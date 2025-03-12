@@ -742,6 +742,11 @@ class ImageAnalysis:
         new_labels = list(new_labels_json.values())
     
         return self.exchange_many_labels(input_image, old_labels, new_labels)
+    
+    def extract_origin_and_spacing(self, input_image:sitk.Image) -> tuple:
+        origin = input_image.GetOrigin()
+        spacing = input_image.GetSpacing()
+        return origin, spacing
 
     @staticmethod
     def get_image_spacing(path_to_seg: str) : 
