@@ -6,7 +6,7 @@ import sys
 from cemrg_heartbuilder.common.config import configure_logging, add_file_handler, DEFAULT_LOG_DIR
 
 class CommandRunner:
-    def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR, verbose=True):
+    def __init__(self, debug=False, log_dir='', verbose=True):
         """
         Initialize the CommandRunner class.
 
@@ -68,12 +68,15 @@ class CommandRunner:
                 self.logger.warning(
                     f"Ignoring known non-critical error in command '{command_name}': {result.stderr.strip()}"
                 )
-                # Optionally, you can adjust the return code or proceed with additional logic here.
-            else:
-                error_log_name = os.path.join(self._log_dir, f"{command_name}_error.log")
+            else :
+                err_msg = f"Error running command: {command}"
+                if os.path.exists(self._log_dir):
+                    error_log_name = os.path.join(self._log_dir, f"{command_name}_error.log")
+                    self._write_error_log(error_log_name, command, result)
+                    err_msg += f" (see {error_log_name})"
                 self.logger.error(f"Error running command: {command}")
-                self._write_error_log(error_log_name, command, result)
-                raise Exception(f"Error running command: {command} (see {error_log_name})")
+                raise Exception(err_msg)
+            
         else:
             if self._verbose:
                 self.logger.info(f"{command_name} successful")

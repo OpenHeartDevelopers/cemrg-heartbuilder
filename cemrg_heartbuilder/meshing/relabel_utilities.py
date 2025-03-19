@@ -4,6 +4,7 @@ import os
 import argparse
 import json
 
+from cemrg_heartbuilder.common.json_utils import load_json
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
 
@@ -50,6 +51,54 @@ def simple_read_elem(meshname) :
       other_cols = mesh_elem[['colA','colB','colC','colD','colE']]
       return label_col, other_cols
 
+def relabel_mesh_from_json(meshname, json_old, json_new) : 
+      log_dir = os.path.join(os.path.dirname(meshname), 'logs')
+      bcmd = BasicCommands()
+      bcmd.mycp(f'{meshname}.elem', f'{meshname}_old_labels.elem', override=True)
+
+      label_col, other_cols = simple_read_elem(meshname)
+      old_labels = load_json(json_old)
+      new_labels = load_json(json_new)
+
+      logger.info('Relabelling mesh...')
+      for label_key in old_labels.keys() : 
+            try : 
+                  if old_labels[label_key] == new_labels[label_key] :
+                        logger.info(f'[{label_key}] Label already correct')
+                        continue
+
+                  logger.info(f'[{label_key}] Replacing {old_labels[label_key]} with {new_labels[label_key]}')
+                  label_col.replace(to_replace=old_labels[label_key], value=new_labels[label_key], inplace=True)
+            except KeyError :
+                  logger.info(f'[{label_key}] label not found in {json_new}')
+            
+      mesh_elem_no_header = pd.concat([other_cols,label_col],axis=1)
+      logger.info('Done')
+
+      new_elem_mesh = save_relabelled_mesh(meshname, mesh_elem_no_header)
+      bcmd.mymv(new_elem_mesh, f'{meshname}.elem')
+
+      if os.path.exists(f'{meshname}.vtk') :
+            bcmd.myrm(f'{meshname}.vtk')
+
+      logger.info('Converting mesh to VTK...')
+      mshtl = MeshtoolWrapper(log_dir=log_dir)
+      mshtl.set_log_dir(log_dir)
+      mshtl.convert(f'{meshname}', f'{meshname}', ofmt='vtk')
+
+
+def save_relabelled_mesh(meshname, mesh_elem_no_header):
+      logger.info('Saving relabelled mesh...')
+      num_elems = str(mesh_elem_no_header.shape[0])
+      
+      # Combine header and mesh data into a single write operation
+      with open(f'{meshname}_new.elem', 'w') as contents:
+            contents.write(num_elems + '\n')
+            mesh_elem_no_header.to_csv(contents, sep='\t', header=False, index=False)
+      
+      logger.info('Done')
+      return f'{meshname}_new.elem'
+
 def relabel_mesh(args) : 
       heart_folder = args.directory
       log_dir = os.path.join(heart_folder, 'logs')
@@ -90,7 +139,6 @@ def relabel_mesh(args) :
             contents.write(save)
 
       logger.info('Cleaning up...')
-      bcmd = BasicCommands()
       bcmd.myrm(f'{mesh}_no_header.elem')
       bcmd.mymv(f'{mesh}_new.elem', f'{mesh}.elem')
       bcmd.myrm(f'{mesh}.vtk')
@@ -108,7 +156,6 @@ def get_tags(labels_to_replace_dict) :
                   msg+=',' if label != CORRECT_ORDER[-1] else ''
 
       return msg
-
 
 def main(args) : 
       if args.print : 
