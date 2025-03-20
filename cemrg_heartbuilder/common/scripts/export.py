@@ -94,11 +94,11 @@ def get_parser():
     return parser
 
 # ========== Main Entry Point ==========
-def main():
-    parser = get_parser()
-    args = parser.parse_args()
-
+def main(args):
     export_files(args)
 
 if __name__ == '__main__':
-    main()
+    parser = get_parser()
+    
+    args = parser.parse_args()
+    main(args)
