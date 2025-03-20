@@ -7,7 +7,7 @@ from functools import reduce
 # from SIMULATION_library.electrode_utils import *
 from cemrg_heartbuilder.modeling.file_utils import *
 
-from cemrg_heartbuilder.common.ioutils import BasicCommands
+from cemrg_heartbuilder.common.ioutils import copy_file_no_header
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
@@ -53,8 +53,7 @@ def create_SAN(heartFolder):
 		logger.info(f'SAN vtx file created: {output_filename}')
 
 
-def find_electrode_UVC_cylinder(uvc,
-					   fascicles_settings):
+def find_electrode_UVC_cylinder(uvc, fascicles_settings):
 
 	v0 = fascicles_settings["v"]
 	rho0 = fascicles_settings["rho"]
@@ -97,11 +96,9 @@ def define_fascicles_UVC(bivnod_file,
 	logger.info('Finding fascicles...')
 
 	for f in fascicles_list:
-				logger.info(f)
-				electrode_idx = find_electrode_UVC_cylinder(uvc                = uvc,
-												fascicles_settings = fascicles_settings[f])
-
-				write_vtx(output_folder+"/"+f+".vtx", biv_nod[electrode_idx],init_row=2)
+		logger.info(f)
+		electrode_idx = find_electrode_UVC_cylinder(uvc = uvc, fascicles_settings = fascicles_settings[f])
+		write_vtx(output_folder+"/"+f+".vtx", biv_nod[electrode_idx],init_row=2)
 
 def combine_electrode(vtx_file_list, vtx_file_out):
 	
@@ -140,7 +137,6 @@ def vtx2pts(vtx_file, pts_file):
 
 	write_pts(pts_vtx,vtx_file+".pts")
 
-
 def main(args):
 	PRESIM = lambda x: os.path.join(args.heartFolder,"pre_simulation",x)
 	# We need the combined UVCs without the first line
@@ -148,8 +144,9 @@ def main(args):
 	bivuvc_file           = os.path.join(args.heartFolder,"surfaces_uvc","BiV","uvc","BiV.uvc")
 	bivuvc_file_no_header = os.path.join(args.heartFolder,"surfaces_uvc","BiV","uvc","BiV_no_header.uvc")
 
-	cmd = "tail -n +2 " + bivuvc_file + " > " + bivuvc_file_no_header
-	os.system(cmd)
+	# cmd = "tail -n +2 " + bivuvc_file + " > " + bivuvc_file_no_header
+	# os.system(cmd)
+	copy_file_no_header(bivuvc_file,bivuvc_file_no_header, skip_lines=1)
 
 	# We read the fascicle settings
 	with open(args.fascicles_settings,"r") as f:
@@ -157,7 +154,7 @@ def main(args):
 
 	# ### Ventricular electrodes
 
-	define_fascicles_UVC(bivnod_file        = os.path.join(args.heartFolder,"surfaces_uvc","BiV","BiV.nod"),
+	define_fascicles_UVC(bivnod_file    = os.path.join(args.heartFolder,"surfaces_uvc","BiV","BiV.nod"),
 					 bivuvc_file        = bivuvc_file_no_header,
 					 fascicles_settings = fascicles_settings,
 					 output_folder      = PRESIM(''))

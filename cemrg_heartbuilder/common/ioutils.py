@@ -7,6 +7,8 @@ import vtk
 from vtk.util import numpy_support
 import shutil 
 
+from itertools import islice
+
 from cemrg_heartbuilder.common.config import configure_logging, DEFAULT_LOG_DIR
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
 milog = configure_logging(log_name='ioutils')
@@ -58,6 +60,12 @@ def get_json_data(path2file):
 		data = json.load(file)
 	
 	return data
+
+def copy_file_no_header(src, dst, skip_lines=1):
+    with open(src, 'r') as infile, open(dst, 'w') as outfile:
+        for line in islice(infile, skip_lines, None):
+            outfile.write(line)
+
 
 class BasicCommands(CommandRunner) :
     def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR):
