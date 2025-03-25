@@ -4,6 +4,7 @@ from cemrg_heartbuilder.common.json_utils import load_json, set_default_json_if_
 from cemrg_heartbuilder.common.ioutils import BasicCommands
 from cemrg_heartbuilder.meshing.ModelCreationParameters import DEFAULT_EP_VELOCITIES, DEFAULT_EP_TAGS
 from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
+from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
 from cemrg_heartbuilder.modeling.file_utils import read_elem 
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
@@ -95,6 +96,27 @@ def get_simulation_dictionary(output_folder:str, scenario=1, num_sims=1, sims_fo
     }
 
     return output_dic
+
+def check_for_binary_mesh(mesh_file:str) -> str: 
+    bin_exts = ['belem', 'bpts', 'blon'] 
+    mesh_files_list = [f'{mesh_file}.{ext}' for ext in bin_exts]
+    if all([os.path.exists(f) for f in mesh_files_list]):
+        logger.info(f"Binary mesh files found: {mesh_files_list}")
+        return mesh_file
+    
+    mesh_path = os.path.dirname(mesh_file)
+    mesh_name = os.path.basename(mesh_file)
+    dst_name = f'bin_{mesh_name}' if not mesh_name.startswith('bin_') else mesh_name
+    dst_file = os.path.join(mesh_path, dst_name)
+
+    logger.info(f"Converting mesh to binary format: {dst_file}")
+    mshtl = MeshtoolWrapper()
+    mshtl.set_log_dir(os.path.join(mesh_path, 'logs'))
+
+    mshtl.convert(mesh_file, dst_file, 'carp_txt', 'carp_bin')   
+
+    return dst_file
+
 
 def create_submission_files(heartFolder:str, output_folder:str, scenario=1, num_sims=1, sims_folder='sims_folder') :
     fourch = FourChamberModeler(heartFolder)

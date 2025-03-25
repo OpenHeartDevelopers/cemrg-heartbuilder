@@ -1,5 +1,5 @@
 import argparse
-from cemrg_heartbuilder.simulation.toolbox import create_submission_files, run_ep_simulations
+from cemrg_heartbuilder.simulation.toolbox import create_submission_files, run_ep_simulations, check_for_binary_mesh
 
 def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description='Create submission files for simulation')
@@ -18,7 +18,7 @@ def get_parser() -> argparse.ArgumentParser:
 def main(args) : 
     
     submission_dic = create_submission_files(args.heartFolder, args.output_folder, args.scenario, args.num_sims, args.sims_folder)
-    submission_dic['meshname'] = args.simulation_mesh
+    submission_dic['meshname'] = check_for_binary_mesh(args.simulation_mesh)
 
     run_ep_simulations(submission_dic, args.run_simulations)
 

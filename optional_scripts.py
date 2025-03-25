@@ -3,6 +3,7 @@ import argparse
 from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry
 from cemrg_heartbuilder.meshing.scripts import simple_relabel_mesh
 from cemrg_heartbuilder.common.scripts import export
+from cemrg_heartbuilder.simulation.scripts import simple_report 
 
 def main(args) : 
     if args.task == 'relabel' or args.task == 'relabel_segmentation':
@@ -13,6 +14,8 @@ def main(args) :
         simple_relabel_mesh.main(args)
     elif args.task == 'export':
         export.main(args)
+    elif args.task == 'simple_report':
+        simple_report.main(args)
     else:
         parser.print_help()
 
@@ -24,6 +27,7 @@ if __name__ == "__main__":
     subparsers.add_parser('geometry', parents=[extract_geometry.get_parser()], add_help=False, description=extract_geometry.get_parser().description)
     subparsers.add_parser('simple_relabel_mesh', parents=[simple_relabel_mesh.get_parser()], add_help=False, description=simple_relabel_mesh.get_parser().description)
     subparsers.add_parser('export', parents=[export.get_parser()], add_help=False, description=export.get_parser().description)
+    subparsers.add_parser('simple_report', parents=[simple_report.get_parser()], add_help=False, description=simple_report.get_parser().description)
     args = parser.parse_args()
     main(args)
 
@@ -32,4 +36,5 @@ if __name__ == "__main__":
     # python optional_scripts.py geometry $THIS_CASE --seg-name SEG_NAME
     # python optional_scripts.py simple_relabel_mesh -msh MESH_PATH -old-json OLD_JSON -new-json NEW_JSON [-old-labels OLD_LABELS] [-new-labels NEW_LABELS] [-print]
     # python optional_scripts.py export -heart-folder HEART_FOLDER -output-folder OUTPUT_FOLDER [-dry-run]
+    # python optional_scripts.py simple_report $THIS_CASE [--append-output-to APPEND_OUTPUT_TO] [--parfiles-folder PARFILES_FOLDER] [--sims-folder SIMS_FOLDER] [--output-folder OUTPUT_FOLDER] [--simulation-mesh SIMULATION_MESH] 
     
