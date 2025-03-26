@@ -17,6 +17,7 @@ ZERO_LABEL = 0
 SEG_LABEL = 1
 MAX_THREADS = mp.cpu_count()
 sitk.ProcessObject_SetGlobalDefaultNumberOfThreads(MAX_THREADS)
+ORIENT_CHOICES = [ "RAI", "RAS", "RPI", "RPS", "LAI", "LAS", "LPI", "LPS" ]
 
 class MaskOperationMode(Enum):
   REPLACE_EXCEPT = 1
@@ -678,6 +679,24 @@ class ImageAnalysis:
 
         """
         sitk.WriteImage(img, filename)
+
+    def reorient_image(self, img: sitk.Image, orientation:str) -> sitk.Image : 
+        """
+        Reorient an image to a specified orientation.
+
+        Parameters:
+            img (sitk.Image): The input image.
+            orientation (str): The orientation to reorient the image to.
+
+        Returns:
+            sitk.Image: The reoriented image.
+
+        """
+        if orientation not in ORIENT_CHOICES:
+            raise ValueError(f"Invalid orientation choice: {orientation}")
+
+        img_oriented = sitk.DICOMOrient(img, orientation)
+        return img_oriented
     
     @staticmethod
     def get_origin_from_dicom(list_of_files: list) -> np.ndarray : 

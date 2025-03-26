@@ -1,6 +1,6 @@
 import argparse 
 
-from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry
+from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry, world_to_index
 from cemrg_heartbuilder.meshing.scripts import simple_relabel_mesh
 from cemrg_heartbuilder.common.scripts import export
 from cemrg_heartbuilder.simulation.scripts import simple_report 
@@ -10,6 +10,8 @@ def main(args) :
         relabel_segmentation.main(args)
     elif args.task == 'geometry' or args.task == 'extract_geometry':
         extract_geometry.main(args)
+    elif args.task == 'world_to_index':
+        world_to_index.main(args)
     elif args.task == 'simple_relabel_mesh':
         simple_relabel_mesh.main(args)
     elif args.task == 'export':
@@ -25,6 +27,7 @@ if __name__ == "__main__":
     subparsers = parser.add_subparsers(dest='task', help='Task to run', required=True)
     subparsers.add_parser('relabel', parents=[relabel_segmentation.get_parser()], add_help=False, description=relabel_segmentation.get_parser().description)
     subparsers.add_parser('geometry', parents=[extract_geometry.get_parser()], add_help=False, description=extract_geometry.get_parser().description)
+    subparsers.add_parser('world_to_index', parents=[world_to_index.get_parser()], add_help=False, description=world_to_index.get_parser().description)
     subparsers.add_parser('simple_relabel_mesh', parents=[simple_relabel_mesh.get_parser()], add_help=False, description=simple_relabel_mesh.get_parser().description)
     subparsers.add_parser('export', parents=[export.get_parser()], add_help=False, description=export.get_parser().description)
     subparsers.add_parser('simple_report', parents=[simple_report.get_parser()], add_help=False, description=simple_report.get_parser().description)

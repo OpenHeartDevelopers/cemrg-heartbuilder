@@ -65,7 +65,7 @@ def cut_vessels(path2image, label_to_be_cut, label_in_contact, cut_percentage, s
     logger.info("Finding vessel centroid...")
     centroid_label_cut = find_centroid(label_cut)
 
-    logger.info("Finding blood pool central point..")
+    logger.info(f"Finding blood pool central point between {label_to_be_cut} and {label_in_contact}..")
     contact_central_point = find_contact_central_point(label_cut, label_adjacent)
 
     direction_vector = centroid_label_cut - contact_central_point
@@ -100,7 +100,7 @@ def open_artery(path2image, myo_label, artery_bp_label, ventricle_label, cut_rat
     logger.info("Finding vessel centroid...")
     centroid_label_cut = find_centroid(label_artery)
 
-    logger.info("Finding blood pool central point..")
+    logger.info(f"Finding blood pool central point between {artery_bp_label} and {ventricle_label} ..")
     contact_central_point = find_contact_central_point(label_artery, label_adjacent)
 
     direction_vector = centroid_label_cut - contact_central_point
@@ -137,7 +137,7 @@ def reassign_vessels(path2image, label_to_be_cut, label_in_contact, cut_percenta
     logger.info("Finding vessel centroid...")
     centroid_label_cut = find_centroid(label_cut)
 
-    logger.info("Finding blood pool central point..")
+    logger.info(f"Finding blood pool central point between {label_to_be_cut} and {label_in_contact}..")
     contact_central_point = find_contact_central_point(label_cut, label_adjacent)
 
     direction_vector = centroid_label_cut - contact_central_point
