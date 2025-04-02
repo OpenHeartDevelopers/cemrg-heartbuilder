@@ -1,5 +1,9 @@
+import os
 import argparse
-from cemrg_heartbuilder.simulation.toolbox import create_submission_files, run_ep_simulations, check_for_binary_mesh
+from cemrg_heartbuilder.simulation.toolbox import create_submission_files, run_ep_simulations, swap_between_binary_and_text
+from cemrg_heartbuilder.common.config import configure_logging
+
+logger = configure_logging(__name__)
 
 def get_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description='Create submission files for simulation')
@@ -17,10 +21,15 @@ def get_parser() -> argparse.ArgumentParser:
 
 def main(args) : 
     
+    mesh_path, ext = swap_between_binary_and_text(args.heartFolder, args.sims_folder, f'{args.simulation_mesh}', ext_needed='belem') # by default, the mesh is carp_txt 
+    logger.info(f'Using mesh: {mesh_path}')
+    
     submission_dic = create_submission_files(args.heartFolder, args.output_folder, args.scenario, args.num_sims, args.sims_folder)
-    submission_dic['meshname'] = check_for_binary_mesh(args.simulation_mesh)
+    submission_dic['meshname'] = mesh_path
 
     run_ep_simulations(submission_dic, args.run_simulations)
+
+    logger.info(f'Submission files created. Use the binary mesh name on your upcoming scripts {os.path.basename(mesh_path)}')
 
 if __name__ == "__main__":
     parser = get_parser()

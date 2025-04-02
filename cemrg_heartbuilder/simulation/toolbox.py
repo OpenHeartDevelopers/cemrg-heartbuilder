@@ -13,6 +13,64 @@ MAX_AT = 1000
 MAX_PROBLEMATIC_VTX = 100
 PROBLEMATIC_VTX_RANGE = [0.001, 0.005]
 
+def check_binary_or_txt(elempath:str) -> bool:
+    binary_exists = False
+    text_exists = False
+    elempath_no_ext = os.path.splitext(elempath)[0]
+    
+    bin_exts = ['belem', 'bpts'] 
+    b_mesh_files_list = [f'{elempath_no_ext}.{ext}' for ext in bin_exts]
+
+    bin_exts = ['elem', 'pts'] 
+    mesh_files_list = [f'{elempath_no_ext}.{ext}' for ext in bin_exts]
+
+    if all([os.path.exists(f) for f in b_mesh_files_list]):
+        logger.info(f"Binary mesh files found: {b_mesh_files_list}")
+        binary_exists = True
+
+    elif all([os.path.exists(f) for f in mesh_files_list]):
+        logger.info(f"Txt Mesh files found: {mesh_files_list}")
+        text_exists = True
+
+    else :
+        raise FileNotFoundError(f"Could not find the mesh file: {elempath}")
+    
+    return binary_exists, text_exists
+
+EXT_CHOICES = ['elem', 'belem']
+def swap_between_binary_and_text(heartFolder:str, sims_folder:str, simulation_mesh:str, ext_needed:str) : 
+    if ext_needed  not in EXT_CHOICES:
+        error_msg = f"Extension not recognised. Accepted: {EXT_CHOICES}"
+        logger.error(error_msg)
+        raise Exception(error_msg)
+    
+    fourch = FourChamberModeler(heartFolder)
+    fourch.set_sdir_type('sims', sims_folder)
+    fourch.set_log_dir(fourch.SIMS('logs'))
+    elempath = fourch.SIMS(f'{simulation_mesh}')
+
+    belem_exists, txt_extists = check_binary_or_txt(elempath)
+    
+    if (ext_needed == 'elem' and txt_extists) or (ext_needed == 'belem' and belem_exists) : 
+        logger.info(f'No conversion needed, txt mesh file found: {elempath}.{ext_needed}')    
+        return elempath, ext_needed
+    
+    ifmt = '' 
+    ofmt = ''
+    logger.info(f'Converting mesh file to txt format: {elempath}.{ext_needed}')
+    if ext_needed == 'elem' and belem_exists :
+        ifmt = 'carp_bin'
+        ofmt = 'carp_txt'
+
+    if ext_needed == 'belem' and txt_extists :
+        ifmt = 'carp_txt'
+        ofmt = 'carp_bin'
+
+    fourch.mw.convert(elempath, elempath, ifmt=ifmt, ofmt=ofmt)
+
+    logger.info(f'Path to mesh: {elempath}')
+    return elempath, ext_needed
+
 def write_region_tags(f, tag_names, cv_name, k_name, tags, params, return_tags_list):
     for tag_name in tag_names:
         tag_value = int(tags[tag_name])
@@ -106,7 +164,7 @@ def check_for_binary_mesh(mesh_file:str) -> str:
     
     mesh_path = os.path.dirname(mesh_file)
     mesh_name = os.path.basename(mesh_file)
-    dst_name = f'bin_{mesh_name}' if not mesh_name.startswith('bin_') else mesh_name
+    dst_name = mesh_name
     dst_file = os.path.join(mesh_path, dst_name)
 
     logger.info(f"Converting mesh to binary format: {dst_file}")

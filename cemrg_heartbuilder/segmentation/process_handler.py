@@ -84,10 +84,13 @@ def extract_origin_and_spacing(input_arguments) :
     im = ima.load_sitk_image(input_name)
     origin, spacing = ima.extract_origin_and_spacing(im)
 
-    if input_arguments.print: 
-        logger.info(f'Origin: {origin}')
-        logger.info(f'Spacing: {spacing}')
-        return
+    try :
+        if input_arguments.print: 
+            logger.info(f'Origin: {origin}')
+            logger.info(f'Spacing: {spacing}')
+            return
+    except AttributeError:
+        pass
 
     output_file = os.path.join(path2points, 'geometry.json')
     save_json({'origin': origin, 'spacing': spacing}, output_file)

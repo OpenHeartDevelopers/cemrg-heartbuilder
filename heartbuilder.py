@@ -27,7 +27,7 @@ if __name__ == "__main__":
     main(args)
 
 
-    # python heartbuilder.py create_submission_files $THIS_CASE --output-folder $THIS_CASE/simulation_outputs --num-sims 1 --scenario 1 --simulation-mesh bin_myocardium_AV_FEC_BB_lvrv --run-simulations
-    # python heartbuilder.py extract_simulation_output $THIS_CASE --simulations-output-folder $THIS_CASE/simulation_outputs --num-sims 1 --scenario 1 --simulation-mesh bin_myocardium_AV_FEC_BB_lvrv
-    # python heartbuilder.py create_activation_video $THIS_CASE --simulations-output-folder $THIS_CASE/simulation_outputs --activation-file-num 0 --scenario 1 --simulation-mesh bin_myocardium_AV_FEC_BB_lvrv --opacity 0.8 --num-imgs 60
+    # python heartbuilder.py create_submission_files $THIS_CASE --output-folder $THIS_CASE/simulation_outputs --num-sims 1 --scenario 1 --simulation-mesh myocardium_AV_FEC_BB_lvrv --run-simulations
+    # python heartbuilder.py extract_simulation_output $THIS_CASE --simulations-output-folder $THIS_CASE/simulation_outputs --num-sims 1 --scenario 1 --simulation-mesh myocardium_AV_FEC_BB_lvrv
+    # python heartbuilder.py create_activation_video $THIS_CASE --simulations-output-folder $THIS_CASE/simulation_outputs --activation-file-num 0 --scenario 1 --simulation-mesh myocardium_AV_FEC_BB_lvrv --opacity 0.8 --num-imgs 60
     # python heartbuilder.py export_to_gif --png-folder $THIS_CASE/simulation_outputs/scenarios/1/simulations --gif-name activation.gif --fps 24

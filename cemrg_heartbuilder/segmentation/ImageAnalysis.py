@@ -97,6 +97,31 @@ class ImageAnalysis:
         padded_img_array = np.pad(img_array, ((pad_x, pad_x), (pad_y, pad_y), (pad_z, pad_z)), mode='constant', constant_values=constant_pad_values)
         return padded_img_array
     
+    def pad_itk(self, im: sitk.Image, pad_x=10, pad_y=10, pad_z=10, pad_value=0) -> sitk.Image:
+        """
+        Pad an image with specified values.
+
+        Parameters:
+            im (sitk.Image): The input image.
+            pad_x (int): The amount of padding to add along the x-axis. Default is 10.
+            pad_y (int): The amount of padding to add along the y-axis. Default is 10.
+            pad_z (int): The amount of padding to add along the z-axis. Default is 10.
+            pad_value (int): The value to use for padding. Default is 0.
+
+        Returns:
+            sitk.Image: The padded image.
+
+        """
+        pad_lower = [pad_x, pad_y, pad_z]
+        pad_upper = [pad_x, pad_y, pad_z]
+
+        padded = sitk.ConstantPad(im, pad_lower, pad_upper)
+        # Calculate new origin by subtracting the added physical offset.
+        new_origin = [im.GetOrigin()[i] - pad_lower[i] * im.GetSpacing()[i] for i in range(3)]
+        padded.SetOrigin(new_origin)
+
+        return padded
+    
     def distance_map(self, img: sitk.Image, label: int, outname="", skip_if_possible=False) -> sitk.Image:
         """
         Generate a distance map from an image.

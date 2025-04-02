@@ -3,7 +3,7 @@ import argparse
 
 from cemrg_heartbuilder.common.json_utils import load_json
 from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
-from cemrg_heartbuilder.simulation.toolbox import get_simulation_dictionary, electrophysiology_output
+from cemrg_heartbuilder.simulation.toolbox import get_simulation_dictionary, electrophysiology_output, swap_between_binary_and_text
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -22,28 +22,11 @@ def get_parser() -> argparse.ArgumentParser:
 
     return parser
 
-def check_belem_file(elempath:str) -> bool:
-    is_belem = False
-    if not os.path.exists(elempath):
-        elempath = elempath.replace('.elem', '.belem')
-        is_belem = True
-        if not os.path.exists(elempath):
-            raise FileNotFoundError(f"Could not find the mesh file: {elempath}")
-        
-    return elempath, is_belem
+
 
 def main(args) : 
-    fourch = FourChamberModeler(args.heartFolder)
-    fourch.set_sdir_type('sims', args.sims_folder)
-    fourch.set_log_dir(args.simulations_output_folder)
-    elempath = fourch.SIMS(f'{args.simulation_mesh}.elem')
-
-    elempath, is_belem = check_belem_file(elempath)
-    if is_belem: 
-        logger.info(f"Converting belem file to elem file: {elempath}")
-        fourch.mw.convert(fourch.SIMS(args.simulation_mesh), fourch.SIMS(args.simulation_mesh), ifmt='carp_bin', ofmt='carp_txt') 
-        elempath = fourch.SIMS(f'{args.simulation_mesh}.elem')
-
+    elempath, ext = swap_between_binary_and_text(args.heartFolder, args.sims_folder, args.simulation_mesh, ext_needed='elem') # by default, the mesh is carp_txt
+    
     output_dic = get_simulation_dictionary(args.simulations_output_folder, args.scenario, args.num_sims, args.sims_folder)
     sim_output_folder = os.path.join(output_dic['scenario_path'], 'simulations') 
     sim_data_folder = os.path.join(output_dic['scenario_path'], 'data')
@@ -57,7 +40,7 @@ def main(args) :
     tags_modified["bachmann_bundle"] = [tags_modified["BB"]]
 
     output_path = os.path.join(sim_data_folder, args.output_filename)
-    electrophysiology_output(sim_output_folder, elempath, tags_modified, os.listdir(sim_output_folder), output_path)
+    electrophysiology_output(sim_output_folder, f'{elempath}.{ext}', tags_modified, os.listdir(sim_output_folder), output_path)
 
 if __name__ == "__main__":
     parser = get_parser()
