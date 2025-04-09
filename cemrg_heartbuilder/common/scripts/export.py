@@ -10,7 +10,7 @@ EXPECTED_FILES = {
     'sims_folder': [
         {
             'key': 'model_mesh',
-            'src': ['bin_myocardium_AV_FEC_BB_lvrv'],
+            'src': ['myocardium_AV_FEC_BB_lvrv'],
             'rename': lambda f: f.replace('bin_', ''),
             'ext': ['belem', 'bpts', 'blon']
         },

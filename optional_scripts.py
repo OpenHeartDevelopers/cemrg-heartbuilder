@@ -2,6 +2,7 @@ import argparse
 
 from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry, world_to_index
 from cemrg_heartbuilder.meshing.scripts import simple_relabel_mesh
+from cemrg_heartbuilder.modeling.scripts import manual_mapping_from_indices
 from cemrg_heartbuilder.common.scripts import export
 from cemrg_heartbuilder.simulation.scripts import simple_report 
 
@@ -14,6 +15,8 @@ def main(args) :
         world_to_index.main(args)
     elif args.task == 'simple_relabel_mesh':
         simple_relabel_mesh.main(args)
+    elif args.task == 'manual_mapping':
+        manual_mapping_from_indices.main(args)
     elif args.task == 'export':
         export.main(args)
     elif args.task == 'simple_report':
@@ -29,6 +32,7 @@ if __name__ == "__main__":
     subparsers.add_parser('geometry', parents=[extract_geometry.get_parser()], add_help=False, description=extract_geometry.get_parser().description)
     subparsers.add_parser('world_to_index', parents=[world_to_index.get_parser()], add_help=False, description=world_to_index.get_parser().description)
     subparsers.add_parser('simple_relabel_mesh', parents=[simple_relabel_mesh.get_parser()], add_help=False, description=simple_relabel_mesh.get_parser().description)
+    subparsers.add_parser('manual_mapping', parents=[manual_mapping_from_indices.get_parser()], add_help=False, description=manual_mapping_from_indices.get_parser().description)
     subparsers.add_parser('export', parents=[export.get_parser()], add_help=False, description=export.get_parser().description)
     subparsers.add_parser('simple_report', parents=[simple_report.get_parser()], add_help=False, description=simple_report.get_parser().description)
     args = parser.parse_args()
@@ -38,6 +42,7 @@ if __name__ == "__main__":
     # python optional_scripts.py relabel $THIS_CASE --image-name IMAGE_NAME --json-old PATH_TO_OLD --json-new PATH_TO_NEW --output-name OUTPUT_NAME [-show]
     # python optional_scripts.py geometry $THIS_CASE --seg-name SEG_NAME
     # python optional_scripts.py simple_relabel_mesh -msh MESH_PATH -old-json OLD_JSON -new-json NEW_JSON [-old-labels OLD_LABELS] [-new-labels NEW_LABELS] [-print]
+    # python optional_scripts.py manual_mapping_from_indices -input-pts INPUT_PTS -manual-indices MANUAL_INDICES -value-at-idx VALUE_AT_IDX -output-name OUTPUT_NAME
     # python optional_scripts.py export -heart-folder HEART_FOLDER -output-folder OUTPUT_FOLDER [-dry-run]
     # python optional_scripts.py simple_report $THIS_CASE [--append-output-to APPEND_OUTPUT_TO] [--parfiles-folder PARFILES_FOLDER] [--sims-folder SIMS_FOLDER] [--output-folder OUTPUT_FOLDER] [--simulation-mesh SIMULATION_MESH] 
     
