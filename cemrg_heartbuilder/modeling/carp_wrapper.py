@@ -30,7 +30,7 @@ FIBRE_ANGLES = {
     'beta_epi' : '25'
 }
 NP=20
-
+IGBEXTRACT_OFMT=['ascii', 'ascii_1pLn']
 
 class CarpWrapper(CommandRunner): 
     def __init__(self, heart_folder='', debug=False, log_dir=DEFAULT_LOG_DIR) -> None:
@@ -108,8 +108,10 @@ class CarpWrapper(CommandRunner):
         cmd = f'carp.pt +F {parfile} -simID {simID} -meshname {meshname} -stimulus[0].vtx_file {stim0} -stimulus[1].vtx_file {stim1}'
         self.run_command(cmd)
 
-    def w_igbextract(self, igb:str, out:str):
-        cmd = f'igbextract {igb} -o ascii -f 0 -F 0 -O {out}'
+    def w_igbextract(self, igb:str, out:str, ofmt='ascii', first_frame=0, last_frame=0):
+        assert ofmt in IGBEXTRACT_OFMT , f'Invalid output format {ofmt}. Must be one of {IGBEXTRACT_OFMT}'
+
+        cmd = f'igbextract {igb} -o {ofmt} --f0={first_frame} --f1={last_frame} -O {out}'
         self.run_command(cmd)
 
     def w_ekbatch(self, meshpath:str, initfiles_str:str, tags_str:str, tagfile='') : 
