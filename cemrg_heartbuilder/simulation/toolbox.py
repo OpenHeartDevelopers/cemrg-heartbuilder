@@ -13,6 +13,13 @@ MAX_AT = 1000
 MAX_PROBLEMATIC_VTX = 100
 PROBLEMATIC_VTX_RANGE = [0.001, 0.005]
 
+def get_vtx_eidx(elem, tags, tag_keys: list) -> tuple: 
+    tags_list = [tags[v] for v in tag_keys] 
+    eidx = np.where(np.isin(elem[:,-1],tags_list)==1)[0]
+    vtx = np.unique(elem[eidx,0:4].flatten())
+
+    return vtx, eidx
+
 def check_binary_or_txt(elempath:str) -> bool:
     binary_exists = False
     text_exists = False
