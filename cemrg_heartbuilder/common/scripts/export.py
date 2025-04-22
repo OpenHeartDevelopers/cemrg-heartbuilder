@@ -85,6 +85,12 @@ def export_files(args):
 
     logger.info("Export completed.")
 
+    scp_cmd = f'scp -r {output_folder} username@remote_host:/PATH/TO/FOLDER/'
+    msg = f"To copy this folder to an external server, use the following command:\n\n\t{scp_cmd}\n\n"
+    msg += "DO NOT forget the final foward slash in the remote path!"
+    logger.info(msg)
+
+
 # ========== CLI Parser ==========
 def get_parser():
     parser = argparse.ArgumentParser(description='Export complete heart model to a folder.')
