@@ -1,9 +1,9 @@
 import os
 import argparse
+import numpy as np
 
 from cemrg_heartbuilder.common.json_utils import load_json
-from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
-from cemrg_heartbuilder.simulation.mechanics import passive_output_per_chamber
+from cemrg_heartbuilder.simulation.mechanics import passive_output_single_sample
 from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
@@ -17,6 +17,7 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument('--time-end', '-tend', type=int, default=50, help='Time end for the simulation')
     parser.add_argument('--simulations-output-folder', '-simulations-output-folder', type=str, help='Path to the output folder', default='mechanics_outputs')
     parser.add_argument('--output-filename', '-output-filename', type=str, default='Y.txt', help='Output filename')
+    parser.add_argument('--guess-tend', '-guess-tend', action='store_true', help='Guess time_end variable (overrides -tend flag)')
 
     return parser
 
@@ -31,20 +32,31 @@ def main(args) :
 
     if path_to_mesh.endswith('.elem'):
         path_to_mesh = os.path.splitext(path_to_mesh)[0]
+
+    if args.guess_tend : 
+        path_to_vol_data = os.path.join(path_to_simulations, 'la_endo.vol.dat')
+        if os.path.exists(path_to_vol_data) : 
+            arr = np.loadtxt(path_to_vol_data) 
+            time_end = arr.shape[0] - 1 
+            logger.info(f'Time End variable (--time-end) changed to {time_end}')
     
     tags = load_json(path_to_tags)
 
-    output_folder = os.path.join(path_to_simulations, simulations_output_folder)
 
-    passive_output_per_chamber(output_folder=output_folder, 
+    Y, mask_output = passive_output_single_sample(output_folder=args.path_to_simulations, 
                                elem_file=path_to_mesh, 
-                               tags=tags, basename="",
-                               start_sample=0,
-                               last_sample=0,
+                               tags=tags, 
                                tend=time_end,
                                output_file=output_filename,
                                last_frame=0)
     
+    output_folder = os.path.join(path_to_simulations, simulations_output_folder)
+    os.makedirs(output_folder, exist_ok=True)
+    
+    logger.info(f'Saving output file {os.path.join(output_folder, output_filename)}')
+    np.savetxt(os.path.join(output_folder, output_filename), Y, fmt="%g")
+    np.savetxt(os.path.join(output_folder, 'output_mask.txt'), np.atleast_1d(mask_output), fmt="%d")
+
 
 if __name__ == "__main__":
     parser = get_parser()

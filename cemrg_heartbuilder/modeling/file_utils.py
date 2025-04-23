@@ -46,6 +46,7 @@ def read_elem(filename,el_type='Tt',tags=True):
 		raise Exception(error_msg)
 	
 def read_tets(elemname):
+	logger.info('Preparing file... ')
 	return read_elem(elemname, el_type='Tt', tags=True)
 
 def read_lon(filename):

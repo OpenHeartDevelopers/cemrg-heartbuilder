@@ -20,15 +20,14 @@ def extract_simulation_strain(carpwrap: CarpWrapper, igb_file, first_frame, last
     if not os.path.isfile(igb_file):
         raise Exception(f"File {igb_file} does not exist.")
     
-    if not os.path.isfile(output_file):
-        carpwrap.w_igbextract(igb_file, output_file, ofmt='ascii_1pLn', first_frame=first_frame, last_frame=last_frame)
+    carpwrap.w_igbextract(igb_file, output_file, ofmt='ascii_1pLn', first_frame=first_frame, last_frame=last_frame)
 
 def extract_max_volume(output_folder, basename, time_end) : 
     chambers = CHAMBERS 
     base_folder = os.path.join(output_folder, basename)
-    Y_output = np.zeros((1, len(chambers) + 6), dtype=float)
+    Y_output = np.zeros((len(chambers),), dtype=float)
     volume_sizes = np.zeros((len(chambers),), dtype=float)
-    mask_volume = 0 # assumes something went wrong with simulation
+    mask_output = 0 # assumes something went wrong with simulation
     for j,c in enumerate(chambers):
         ch_endo_vol = os.path.join(base_folder, f'{c}_endo.vol.dat')
         if not os.path.isfile(ch_endo_vol) : 
@@ -78,7 +77,7 @@ def passive_output_per_chamber(output_folder,
     LA_VTX, _ = get_vtx_eidx(elem, tags, ["LA"])
     RA_VTX, _ = get_vtx_eidx(elem, tags, ["RA"])
 
-    V_VTX = LV_VTX + RV_VTX
+    V_VTX = np.concatenate((LV_VTX, RV_VTX))
     A_VTX,  _ = get_vtx_eidx(elem, tags, ["LA", "RA", "BB"])
     # V_VTX,  _ = get_vtx_eidx(elem, tags, ["lv", "rv", "fast_endo"])
 
@@ -95,7 +94,7 @@ def passive_output_per_chamber(output_folder,
         base_folder=os.path.join(output_folder,base_i)
 
         y_output_dict = extract_max_volume(output_folder=base_folder, basename=base_i, time_end=tend)
-        mask_output[i] = y_output_dict['max_output']
+        mask_output[i] = y_output_dict['mask_output']
         for jx, vol in enumerate(y_output_dict['Y']) : 
             last_index = jx 
             Y[i, jx] = vol
@@ -108,10 +107,57 @@ def passive_output_per_chamber(output_folder,
 
         # strains per chamber and ventricular/atrial strains
         strain_indices = [LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX]
-        Y[i, last_index+1:last_index+6] = [np.mean(strains[idx]) for idx in strain_indices]
+        Y[i, last_index+1:last_index+7] = [np.mean(strains[idx]) for idx in strain_indices]
     
     np.savetxt(output_file,Y,fmt="%g")
     np.savetxt(mask_output_file,mask_output,fmt="%d")
+
+def passive_output_single_sample(output_folder, elem_file, tags, tend=50, output_file="Y.txt", mask_output_file="output_mask.txt", last_frame=5, vtx_dict=None) : 
+    elem = read_tets(elem_file) 
+    
+    if vtx_dict is None :
+        LV_VTX, _ = get_vtx_eidx(elem, tags, ["LV", "FEC_LV"])
+        RV_VTX, _ = get_vtx_eidx(elem, tags, ["RV", "FEC_RV"])
+        LA_VTX, _ = get_vtx_eidx(elem, tags, ["LA"])
+        RA_VTX, _ = get_vtx_eidx(elem, tags, ["RA"])
+        
+        V_VTX = np.concatenate((LV_VTX, RV_VTX))
+        A_VTX,  _ = get_vtx_eidx(elem, tags, ["LA", "RA", "BB"])
+        # V_VTX,  _ = get_vtx_eidx(elem, tags, ["lv", "rv", "fast_endo"])
+    else: 
+        LV_VTX = vtx_dict['LV']
+        RV_VTX = vtx_dict['RV']
+        LA_VTX = vtx_dict['LA']
+        RA_VTX = vtx_dict['RA']
+        
+        V_VTX = vtx_dict['V']
+        A_VTX = vtx_dict['A']
+
+    chambers = CHAMBERS
+
+    Y = np.zeros((1,len(chambers)+6),dtype=float)
+    mask_output = 0.0
+
+    carp_wrapper = CarpWrapper()
+    carp_wrapper.set_log_dir(output_folder)
+
+    y_output_dict = extract_max_volume(output_folder=output_folder, basename="", time_end=tend) 
+    mask_output = y_output_dict['mask_output'] 
+    for jx, vol in enumerate (y_output_dict['Y']) : 
+        last_index = jx 
+        Y[0, jx] = vol
+
+    if mask_output != 1 :
+        logger.warning(f'Simulation failed, skipping')
+        return Y, mask_output 
+
+    strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=last_frame)
+
+    strain_indices = [LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX] 
+
+    Y[0, last_index+1:last_index+7] = [np.mean(strains[idx]) for idx in strain_indices] 
+    
+    return Y, mask_output 
 
 def plot_passive_output_avoid_crashes(output_folder,
 						start_sample=0,
