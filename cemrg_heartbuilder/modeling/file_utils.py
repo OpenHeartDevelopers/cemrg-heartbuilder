@@ -29,6 +29,7 @@ def read_pts(filename):
 	return np.loadtxt(filename, dtype=float, skiprows=1)
 
 def read_elem(filename,el_type='Tt',tags=True):
+	filename += '.elem' if '.elem' not in filename else filename
 	logger.info(f'Reading {filename}...')
 	cols_notags_dic = {'Tt':(1,2,3,4),'Tr':(1,2,3),'Ln':(1,2)}
 	try: 

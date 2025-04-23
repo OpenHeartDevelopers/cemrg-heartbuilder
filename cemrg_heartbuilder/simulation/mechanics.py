@@ -1,12 +1,8 @@
-import argparse
 import os
 import numpy as np
 import matplotlib.pyplot as plt
 
-from cemrg_heartbuilder.common.json_utils import load_json, set_default_json_if_not_found
-from cemrg_heartbuilder.common.ioutils import BasicCommands
-from cemrg_heartbuilder.meshing.ModelCreationParameters import DEFAULT_EP_VELOCITIES, DEFAULT_EP_TAGS
-from cemrg_heartbuilder.modeling.FourChamberModeler import FourChamberModeler
+from cemrg_heartbuilder.meshing.ModelCreationParameters import DEFAULT_EP_TAGS
 from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper 
 from cemrg_heartbuilder.modeling.file_utils import read_tets 
 from cemrg_heartbuilder.simulation.toolbox import get_vtx_eidx
@@ -54,7 +50,7 @@ def extract_max_volume(output_folder, basename, time_end) :
 
     return Y_dict
 
-def extract_strains(carpwrap: CarpWrapper, igb_folder:str, first_frame: int, last_frame:int = None, igb_basename:str = "fiberProjectedStrain"):
+def extract_strains(carpwrap: CarpWrapper, igb_folder:str, first_frame: int, last_frame = None, igb_basename:str = "fiberProjectedStrain"):
     path_no_ext = os.path.join(igb_folder, igb_basename)
     last_frame = first_frame if last_frame is None else last_frame
 

@@ -40,9 +40,9 @@ def main(args) :
                                elem_file=path_to_mesh, 
                                tags=tags, basename="",
                                start_sample=0,
-                               end_sample=0,
+                               last_sample=0,
                                tend=time_end,
-                               output_filename=output_filename,
+                               output_file=output_filename,
                                last_frame=0)
     
 
