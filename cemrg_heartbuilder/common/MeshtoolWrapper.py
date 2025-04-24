@@ -78,7 +78,7 @@ class MeshtoolWrapper(CommandRunner) :
 
         self.run_command(cmd, expected_outputs)
     
-    def extract_unreachable(self, msh_path, submsh_path, ofmt='vtk', ifmt='') :
+    def extract_unreachable(self, msh_path, submsh_path, ofmt=['vtk'], ifmt='') :
         cmd = f'meshtool extract unreachable -msh={msh_path} '
         if ifmt != '' :
             cmd += f' -ifmt={ifmt} '
