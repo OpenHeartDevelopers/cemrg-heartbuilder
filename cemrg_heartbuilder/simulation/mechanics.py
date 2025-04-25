@@ -112,7 +112,7 @@ def passive_output_per_chamber(output_folder,
     np.savetxt(output_file,Y,fmt="%g")
     np.savetxt(mask_output_file,mask_output,fmt="%d")
 
-def passive_output_single_sample(output_folder, elem_file, tags, tend=50, output_file="Y.txt", mask_output_file="output_mask.txt", last_frame=5, vtx_dict=None) : 
+def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_frame=5, vtx_dict=None) : 
     elem = read_tets(elem_file) 
     
     if vtx_dict is None :

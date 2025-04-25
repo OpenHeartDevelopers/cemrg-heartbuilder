@@ -38,7 +38,7 @@ def main(args) :
         if os.path.exists(path_to_vol_data) : 
             arr = np.loadtxt(path_to_vol_data) 
             time_end = arr.shape[0] - 1 
-            logger.info(f'Time End variable (--time-end) changed to {time_end}')
+            logger.info(f'Time End variable (--time-end) set automatically to: {time_end}')
     
     tags = load_json(path_to_tags)
 
@@ -47,10 +47,13 @@ def main(args) :
                                elem_file=path_to_mesh, 
                                tags=tags, 
                                tend=time_end,
-                               output_file=output_filename,
                                last_frame=0)
     
-    output_folder = os.path.join(path_to_simulations, simulations_output_folder)
+    if simulations_output_folder == "" :
+        output_folder = path_to_simulations
+    else :
+        output_folder = os.path.join(path_to_simulations, simulations_output_folder)
+
     os.makedirs(output_folder, exist_ok=True)
     
     logger.info(f'Saving output file {os.path.join(output_folder, output_filename)}')
