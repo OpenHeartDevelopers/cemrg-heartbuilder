@@ -138,7 +138,7 @@ def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_f
 
     chambers = CHAMBERS
 
-    Y = np.zeros((1,len(chambers)*2 + 6),dtype=float)
+    Y = np.zeros((1,len(chambers)*2 + 12),dtype=float)
     mask_output = 0.0
 
     carp_wrapper = CarpWrapper()
@@ -155,13 +155,14 @@ def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_f
         logger.warning(f'Simulation failed, skipping')
         return Y, mask_output 
 
-    strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=int(1e10))
+    strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=last_frame)
 
     strain_indices = (LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX)
     for jx, idx in enumerate(strain_indices) :
-        Y[0, last_index + (1+jx)] = np.mean(strains[idx])
+        Y[0, last_index + (1+jx)] = np.mean(strains[idx])   
+        Y[0, 2*last_index + (1+jx)] = np.max(strains[idx])   
 
-    # Y[0, last_index+1:last_index+7] = [np.mean(strains[idx]) for idx in strain_indices] 
+    # LV_vol, RV_vol, LA_vol, RA_vol, dVol_LV, dVol_RV, dVol_LA, dVol_RA, mean_strain_LV, mean_strain_RV, mean_strain_LA, mean_strain_RA, mean_strain_V, max_strain_A, max_strain_LV, max_strain_RV, max_strain_LA, max_strain_RA, max_strain_V, max_strain_A
     
     return Y, mask_output 
 

@@ -30,6 +30,8 @@ def main(args) :
     simulations_output_folder = args.simulations_output_folder
     output_filename = args.output_filename
 
+    last_frame = 5
+
     if path_to_mesh.endswith('.elem'):
         path_to_mesh = os.path.splitext(path_to_mesh)[0]
 
@@ -39,6 +41,10 @@ def main(args) :
             arr = np.loadtxt(path_to_vol_data) 
             time_end = arr.shape[0] - 1 
             logger.info(f'Time End variable (--time-end) set automatically to: {time_end}')
+
+            if time_end > 50 : 
+                logger.warning(f'Check your values are correct! Time End variable is set to {time_end} which is greater than 50. This may be a mistake.')
+                last_frame = 4
     
     tags = load_json(path_to_tags)
 
@@ -47,7 +53,7 @@ def main(args) :
                                elem_file=path_to_mesh, 
                                tags=tags, 
                                tend=time_end,
-                               last_frame=0)
+                               last_frame=last_frame)
     
     if simulations_output_folder == "" :
         output_folder = path_to_simulations
