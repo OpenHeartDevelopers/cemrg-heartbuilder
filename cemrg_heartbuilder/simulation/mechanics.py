@@ -26,6 +26,7 @@ def extract_max_volume(output_folder, basename, time_end) :
     chambers = CHAMBERS 
     base_folder = os.path.join(output_folder, basename)
     Y_output = np.zeros((len(chambers),), dtype=float)
+    dY_output = np.zeros((len(chambers),), dtype=float)
     volume_sizes = np.zeros((len(chambers),), dtype=float)
     mask_output = 0 # assumes something went wrong with simulation
     for j,c in enumerate(chambers):
@@ -39,10 +40,12 @@ def extract_max_volume(output_folder, basename, time_end) :
         if volume.shape[0] == time_end+1:
             volume_sizes[j] = volume.shape[0]
             Y_output[j] = np.max(volume)
+            dY_output[j] = np.max(volume) - volume[0]
             mask_output = 1
     
     Y_dict = {
         'Y': Y_output, 
+        'dY': dY_output,
         'volume_sizes': volume_sizes, 
         'mask_output' : mask_output
     }
@@ -135,7 +138,7 @@ def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_f
 
     chambers = CHAMBERS
 
-    Y = np.zeros((1,len(chambers)+6),dtype=float)
+    Y = np.zeros((1,len(chambers)*2 + 6),dtype=float)
     mask_output = 0.0
 
     carp_wrapper = CarpWrapper()
@@ -143,19 +146,22 @@ def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_f
 
     y_output_dict = extract_max_volume(output_folder=output_folder, basename="", time_end=tend) 
     mask_output = y_output_dict['mask_output'] 
-    for jx, vol in enumerate (y_output_dict['Y']) : 
-        last_index = jx 
-        Y[0, jx] = vol
+    for jx in range(len(chambers)) :
+        last_index = 2 * jx
+        Y[0, jx] = y_output_dict['Y'][jx]
+        Y[0, jx+len(chambers)] = y_output_dict['dY'][jx]
 
     if mask_output != 1 :
         logger.warning(f'Simulation failed, skipping')
         return Y, mask_output 
 
-    strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=last_frame)
+    strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=int(1e10))
 
-    strain_indices = [LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX] 
+    strain_indices = (LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX)
+    for jx, idx in enumerate(strain_indices) :
+        Y[0, last_index + (1+jx)] = np.mean(strains[idx])
 
-    Y[0, last_index+1:last_index+7] = [np.mean(strains[idx]) for idx in strain_indices] 
+    # Y[0, last_index+1:last_index+7] = [np.mean(strains[idx]) for idx in strain_indices] 
     
     return Y, mask_output 
 

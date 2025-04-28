@@ -66,6 +66,13 @@ def copy_file_no_header(src, dst, skip_lines=1):
         for line in islice(infile, skip_lines, None):
             outfile.write(line)
 
+def find_file_in_folder(folder, filename) : 
+    
+    for root, dirs, files in os.walk(folder):
+        if filename in files:
+            return os.path.join(root, filename)
+    return None
+
 
 class BasicCommands(CommandRunner) :
     def __init__(self, debug=False, log_dir=DEFAULT_LOG_DIR):
