@@ -162,7 +162,10 @@ def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_f
         Y[0, last_index + (1+jx)] = np.mean(strains[idx])   
         Y[0, 2*last_index + (1+jx)] = np.max(strains[idx])   
 
-    # LV_vol, RV_vol, LA_vol, RA_vol, dVol_LV, dVol_RV, dVol_LA, dVol_RA, mean_strain_LV, mean_strain_RV, mean_strain_LA, mean_strain_RA, mean_strain_V, max_strain_A, max_strain_LV, max_strain_RV, max_strain_LA, max_strain_RA, max_strain_V, max_strain_A
+    # LV_vol,         RV_vol,         LA_vol,         RA_vol, 
+    # dVol_LV,        dVol_RV,        dVol_LA,        dVol_RA, 
+    # mean_strain_LV, mean_strain_RV, mean_strain_LA, mean_strain_RA, mean_strain_V,  max_strain_A,   
+    # max_strain_LV,  max_strain_RV,  max_strain_LA,  max_strain_RA,  max_strain_V,   max_strain_A
     
     return Y, mask_output 
 

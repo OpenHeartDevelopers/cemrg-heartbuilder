@@ -129,7 +129,7 @@ def main(args) :
             if write_type == 'w' : 
                 title = 'Case,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,'
                 title += 'delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,'
-                title += 'STRAINS_LV,STRAINS_RV,STRAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A'
+                title += 'STRAINS_LV,STRAINS_RV,STRAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,'
                 title += 'MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A'
                 f.write(f'{title}\n')
             f.write(report_string + '\n')
