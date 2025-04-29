@@ -115,59 +115,63 @@ def passive_output_per_chamber(output_folder,
     np.savetxt(output_file,Y,fmt="%g")
     np.savetxt(mask_output_file,mask_output,fmt="%d")
 
-def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_frame=5, vtx_dict=None) : 
-    elem = read_tets(elem_file) 
-    
-    if vtx_dict is None :
+def passive_output_single_sample(output_folder, elem_file, tags, tend=50, last_frame=5, vtx_dict=None):
+    elem = read_tets(elem_file)
+
+    # Get vtx masks
+    if vtx_dict is None:
         LV_VTX, _ = get_vtx_eidx(elem, tags, ["LV", "FEC_LV"])
         RV_VTX, _ = get_vtx_eidx(elem, tags, ["RV", "FEC_RV"])
         LA_VTX, _ = get_vtx_eidx(elem, tags, ["LA"])
         RA_VTX, _ = get_vtx_eidx(elem, tags, ["RA"])
-        
         V_VTX = np.concatenate((LV_VTX, RV_VTX))
-        A_VTX,  _ = get_vtx_eidx(elem, tags, ["LA", "RA", "BB"])
-        # V_VTX,  _ = get_vtx_eidx(elem, tags, ["lv", "rv", "fast_endo"])
-    else: 
+        A_VTX, _ = get_vtx_eidx(elem, tags, ["LA", "RA", "BB"])
+    else:
         LV_VTX = vtx_dict['LV']
         RV_VTX = vtx_dict['RV']
         LA_VTX = vtx_dict['LA']
         RA_VTX = vtx_dict['RA']
-        
         V_VTX = vtx_dict['V']
         A_VTX = vtx_dict['A']
 
-    chambers = CHAMBERS
+    chambers = CHAMBERS  # ['LV', 'RV', 'LA', 'RA']
 
-    Y = np.zeros((1,len(chambers)*2 + 12),dtype=float)
+    # Initialize output vector
+    Y = np.zeros((1, len(chambers)*2 + 12), dtype=float)
     mask_output = 0.0
 
     carp_wrapper = CarpWrapper()
     carp_wrapper.set_log_dir(output_folder)
 
-    y_output_dict = extract_max_volume(output_folder=output_folder, basename="", time_end=tend) 
-    mask_output = y_output_dict['mask_output'] 
-    for jx in range(len(chambers)) :
-        last_index = 2 * jx
-        Y[0, jx] = y_output_dict['Y'][jx]
-        Y[0, jx+len(chambers)] = y_output_dict['dY'][jx]
+    y_output_dict = extract_max_volume(output_folder=output_folder, basename="", time_end=tend)
+    mask_output = y_output_dict['mask_output']
 
-    if mask_output != 1 :
+    for jx in range(len(chambers)):
+        Y[0, jx] = y_output_dict['Y'][jx]              # Volumes
+        Y[0, jx + len(chambers)] = y_output_dict['dY'][jx]  # dVolumes
+
+    if mask_output != 1:
         logger.warning(f'Simulation failed, skipping')
-        return Y, mask_output 
+        return Y, mask_output
 
     strains = extract_strains(carp_wrapper, output_folder, first_frame=last_frame, last_frame=last_frame)
 
+    # Fill in strain stats: 6 means, then 6 max
     strain_indices = (LV_VTX, RV_VTX, LA_VTX, RA_VTX, V_VTX, A_VTX)
-    for jx, idx in enumerate(strain_indices) :
-        Y[0, last_index + (1+jx)] = np.mean(strains[idx])   
-        Y[0, 2*last_index + (1+jx)] = np.max(strains[idx])   
+    offset = len(chambers) * 2
+    for jx, idx in enumerate(strain_indices):
+        Y[0, offset + jx] = np.mean(strains[idx])
+        Y[0, offset + len(strain_indices) + jx] = np.max(strains[idx])
 
     # LV_vol,         RV_vol,         LA_vol,         RA_vol, 
     # dVol_LV,        dVol_RV,        dVol_LA,        dVol_RA, 
     # mean_strain_LV, mean_strain_RV, mean_strain_LA, mean_strain_RA, mean_strain_V,  max_strain_A,   
     # max_strain_LV,  max_strain_RV,  max_strain_LA,  max_strain_RA,  max_strain_V,   max_strain_A
     
-    return Y, mask_output 
+    return Y, mask_output
+ 
+
+    
 
 def plot_passive_output_avoid_crashes(output_folder,
 						start_sample=0,
