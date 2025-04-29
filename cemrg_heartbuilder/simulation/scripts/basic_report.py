@@ -131,7 +131,7 @@ def main(args) :
                 title += 'delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,'
                 title += 'STRAINS_LV,STRAINS_RV,STRAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A'
                 title += 'MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A'
-                f.write('Case,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,STRAINS_LV,STRAINS_RV,STRAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A\n')
+                f.write(f'{title}\n')
             f.write(report_string + '\n')
     
     logger.info(report_string)
