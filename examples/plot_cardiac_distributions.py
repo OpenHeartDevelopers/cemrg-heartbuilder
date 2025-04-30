@@ -53,6 +53,11 @@ def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
             height=4, aspect=1.5,
             sharey=False
         )
+
+        ##
+        g.add_legend()
+        g._legend.set_bbox_to_anchor((1, 0.5))  # Puts it to the right side, vertically centered
+
         # Overlay swarmplot on each facet
         for ax in g.axes.flatten():
             facet_val = ax.get_title().split(' = ')[1]
@@ -64,8 +69,8 @@ def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
                 ax=ax, palette='deep', legend=False
             )
             ax.set_xticklabels(ax.get_xticklabels(), rotation=45)
-        g.fig.subplots_adjust(top=0.9)
-        g.fig.suptitle(f'Distribution of {metric} by Sex_Condition & HF_type', y=1.02)
+        g.figure.subplots_adjust(top=0.9)
+        g.figure.suptitle(f'Distribution of {metric} by Sex_Condition & HF_type', y=1.02)
 
         outfile = os.path.join(output_dir, f'dist_{metric}.{fmt}')
         g.savefig(outfile, dpi=dpi)

@@ -19,7 +19,7 @@ def get_parser():
                         help='CSV with posthoc results (group1, group2, cohen_d, pvalue, p-adj-FDR)')
     parser.add_argument('--mesh_corr_csv', required=True,
                         help='CSV with mesh vs activation correlations')
-    parser.add_argument('--corr_matrix_csv', required=True,
+    parser.add_argument('--corr_matrix_csv', required=False,
                         help='CSV of full correlation matrix')
     parser.add_argument('--output_dir', default='.', help='Output directory')
     parser.add_argument('--format', default='png', choices=['png','pdf','svg'])
@@ -78,7 +78,7 @@ def main():
 
     forest_plot(posthoc, args.output_dir, args.format, args.dpi, args.show)
     mesh_activation_plots(args.mesh_corr_csv, args.output_dir, args.format, args.dpi, args.show)
-    correlation_heatmap(args.corr_matrix_csv, args.output_dir, args.format, args.dpi, args.show)
+    # correlation_heatmap(args.corr_matrix_csv, args.output_dir, args.format, args.dpi, args.show)
 
 if __name__ == '__main__':
     main()
