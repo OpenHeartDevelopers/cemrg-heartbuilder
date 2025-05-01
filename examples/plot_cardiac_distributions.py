@@ -8,21 +8,23 @@ import os
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
+from pandas.api.types import CategoricalDtype
 
+METRICS_DICT = {
+    'original' : ['Vol_LV', 'Vol_RV', 'delta_Vol_LV', 'delta_Vol_RV', 'STRAINS_LV', 'STRAINS_V'],
+    'derived'  : ['Atr_to_Vent_Strain_Ratio', 'Vol_LV_RV_Ratio', 'Sym_Vol_LV_RV']
+    }
 
 def get_parser():
     parser = argparse.ArgumentParser(
         description='Plot distributions of cardiac metrics (Sex × Condition with HF_type overlay)'
     )
-    parser.add_argument('csv_file', help='Input CSV file with raw and derived metrics')
-    parser.add_argument('--metrics', default=None,
-                        help='Comma-separated list of metrics to plot (default set in script)')
-    parser.add_argument('--output_dir', default=None,
-                        help='Directory to save figures (default: same as CSV)')
-    parser.add_argument('--palette', default='pastel',
-                        help='Seaborn palette to use')
-    parser.add_argument('--format', default='png', choices=['png','pdf','svg'],
-                        help='File format for saving figures')
+    parser.add_argument('--input-file', '-input-file', help='Input CSV file with raw and derived metrics')
+    parser.add_argument('--derived-csv', '-derived_csv', default=None)
+    parser.add_argument('--metrics', default=None, help='Comma-separated list of metrics to plot (default set in script)')
+    parser.add_argument('--output_dir', default=None, help='Directory to save figures (default: same as CSV)')
+    parser.add_argument('--palette', default='Set2', choices=['Set2', 'Paired', 'pastel', 'deep', 'colorblind'], help='Seaborn palette to use')
+    parser.add_argument('--format', default='png', choices=['png','pdf','svg'], help='File format for saving figures')
     parser.add_argument('--dpi', type=int, default=300, help='DPI for saved figures')
     parser.add_argument('--show', action='store_true', help='Display plots interactively')
     return parser
@@ -32,11 +34,91 @@ def load_data(path):
     df = pd.read_csv(path)
     return df
 
+def plot_flat_distribution(df, metrics, output_dir, palette, fmt, dpi, show):
+    """
+    Plots a single flat distribution (no faceting) with Sex_HFtype groups on x-axis,
+    swarm color-coded by Condition.
+    """
+    df = df.copy().reset_index(drop=True)
+
+    # Clean/rename HF_type and Condition values
+    hf_map = {
+        'C': 'Control',
+        'W': 'HF-Wide QRS',
+        'N': 'HF-Narrow QRS'
+    }
+    tick_label_map = {
+        'F_All': 'Female (All)',
+        'M_All': 'Male (All)',
+        'F_C': 'Female Control',
+        'M_C': 'Male Control',
+        'F_HF': 'Female HF',
+        'M_HF': 'Male HF'
+    }
+
+    df['HF_type'] = df['HF_type'].map(hf_map).fillna('Undefined')
+    df['Sex_Condition'] = df['Sex'] + '_' + df['Condition']
+
+    # Create aggregate rows for Female_All and Male_All
+    df_all_f = df[df['Sex'] == 'F'].copy()
+    df_all_f['Sex_Condition'] = 'F_All'
+    df_all_m = df[df['Sex'] == 'M'].copy()
+    df_all_m['Sex_Condition'] = 'M_All'
+
+    # Concatenate to the main dataframe
+    df = pd.concat([df_all_f, df_all_m, df], ignore_index=True)
+
+    # Create the desired order
+    # desired_order = ['F_C', 'M_C', 'F_HF', 'M_HF']
+    # df['Sex_Condition'] = pd.Categorical(df['Sex_Condition'], categories=order, ordered=True)
+
+    desired_order = ['F_All', 'M_All', 'F_C', 'M_C', 'F_HF', 'M_HF']
+    cat_type = CategoricalDtype(categories=desired_order, ordered=True)
+    df['Sex_Condition'] = df['Sex_Condition'].astype(cat_type)
+
+    sns.set_style("whitegrid")
+    for metric in metrics:
+        plt.figure(figsize=(12, 6))
+        ax = sns.boxplot(
+            data=df,
+            x='Sex_Condition',
+            y=metric,
+            color='lightgray',  # neutral box color
+            fliersize=0  # hide outlier dots to avoid double-plotting
+        )
+        sns.swarmplot(
+            data=df,
+            x='Sex_Condition',
+            y=metric,
+            hue='HF_type',
+            dodge=True,
+            ax=ax,
+            palette=palette,
+            size=4
+        )
+
+        ax.set_title(f'Distribution of {metric} by Sex and Condition', fontsize=14)
+        ax.set_xlabel('Sex and Condition', fontsize=12)
+        ax.set_ylabel(metric, fontsize=12)
+        # ax.set_xticklabels(ax.get_xticklabels())
+        ax.set_xticklabels([tick_label_map.get(label.get_text(), label.get_text()) 
+                    for label in ax.get_xticklabels()], rotation=0)
+
+        plt.legend(title='Condition', bbox_to_anchor=(1.05, 1), loc='upper left')
+        plt.tight_layout()
+
+        outfile = os.path.join(output_dir, f'flat_dist_{metric}.{fmt}')
+        plt.savefig(outfile, dpi=dpi)
+        if show:
+            plt.show()
+        plt.close()
+
 
 def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
     # Prepare data for faceting
     df = df.copy().reset_index(drop=True)
     df['Sex_Cond'] = df['Sex'] + '_' + df['Condition']
+    
     # HFfacet: overall and by HF_type
     df_all = df.copy(); df_all['HFfacet'] = 'ALL'
     df['HFfacet'] = df['HF_type'].fillna('Undefined')
@@ -56,7 +138,7 @@ def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
 
         ##
         g.add_legend()
-        g._legend.set_bbox_to_anchor((1, 0.5))  # Puts it to the right side, vertically centered
+        g._legend.set_bbox_to_anchor((1, 0.5))  # Puts it to the right side, vertically centered 
 
         # Overlay swarmplot on each facet
         for ax in g.axes.flatten():
@@ -78,20 +160,27 @@ def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
             plt.show()
         plt.close()
 
-
 def main():
     args = get_parser().parse_args()
-    df = load_data(args.csv_file)
-    outdir = args.output_dir or os.path.dirname(os.path.abspath(args.csv_file))
+    df = load_data(args.input_file)
+    outdir = args.output_dir or os.path.dirname(os.path.abspath(args.input_file))
     os.makedirs(outdir, exist_ok=True)
 
-    default_metrics = [
-        'Vol_LV', 'Vol_RV', 'STRAINS_LV', 'STRAINS_V',
-        'Atr_to_Vent_Strain_Ratio', 'Vol_LV_RV_Ratio', 'Sym_Vol_LV_RV'
-    ]
-    metrics = args.metrics.split(',') if args.metrics else default_metrics
+    default_metrics = METRICS_DICT['original'] 
+    if args.derived_csv:
+        derived_df = load_data(args.derived_csv)
+        merge_keys = ['Case'] #  ['ID', 'Sex', 'Condition', 'HF_type']  # Adjust as needed
+        df = pd.merge(df, derived_df, on=merge_keys, how='left')
+        default_metrics += METRICS_DICT['derived']
+    else :
+        print('No derived metrics CSV provided. Only original metrics will be plotted:', default_metrics)
 
-    plot_distributions(df, metrics, outdir, args.palette, args.format, args.dpi, args.show)
+    metrics = args.metrics.split(',') if args.metrics else default_metrics
+    if not all(m in df.columns for m in metrics):
+        raise ValueError(f"Some metrics are not present in the data: {metrics}")
+
+    # plot_distributions(df, metrics, outdir, args.palette, args.format, args.dpi, args.show)
+    plot_flat_distribution(df, metrics, outdir, args.palette, args.format, args.dpi, args.show)
 
 if __name__ == '__main__':
     main()

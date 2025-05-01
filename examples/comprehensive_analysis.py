@@ -2,7 +2,7 @@ import argparse
 import os
 import pandas as pd
 import numpy as np
-from scipy.stats import shapiro, pearsonr, spearmanr, ttest_ind, mannwhitneyu, levene
+from scipy.stats import shapiro, pearsonr, spearmanr, ttest_ind, mannwhitneyu, levene, norm 
 import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from statsmodels.stats.multitest import multipletests
@@ -25,7 +25,7 @@ def load_and_clean(csv_file, remove_excluded=False):
         if col in df.columns:
             df[col] = df[col].astype(str).str.upper()
     return df
-
+# Case,Sex,Condition,HF_type,Age,Weight,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,STRAINS_LV,STRAINS_RV,ST, RAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A
 def derive_metrics(df):
     # Strain per volume
     for chamber in ['LV','RV','LA','RA']:
@@ -44,6 +44,12 @@ def derive_metrics(df):
     derived_cols = [c for c in df.columns if any(prefix in c for prefix in [
         'STRAIN_per_VOL','Atr_to_Vent','Vol_LV_RV_Ratio','Vol_LA_RA_Ratio','Sym_Vol'
     ])]
+
+    # Include the 'sex', 'condition', and 'hf_type' columns in the derived DataFrame
+    # additional_cols = ['Sex', 'Condition', 'HF_type']
+    # return df, df.set_index('Case')[derived_cols + additional_cols]
+    
+    # Set the index as 'Case' and include the derived and additional columns
     return df, df.set_index('Case')[derived_cols]
 
 def summary_table(df, derived_df):
@@ -87,6 +93,41 @@ def posthoc_tukey(df, outcome):
     mc = sm.stats.multicomp.pairwise_tukeyhsd(df[outcome], df['Grp'])
     return pd.DataFrame(data=mc._results_table.data[1:], columns=mc._results_table.data[0])
 
+def filtered_posthoc_tukey(df, outcome):
+    comparisons = []
+
+    # Within-sex HF vs C
+    for sex in ['F', 'M']:
+        g1 = df[(df['Sex'] == sex) & (df['Condition'] == 'HF')]
+        g2 = df[(df['Sex'] == sex) & (df['Condition'] == 'C')]
+        comparisons.append(('{}_HF'.format(sex), '{}_C'.format(sex), g1[outcome], g2[outcome]))
+
+    # Within-condition M vs F
+    for cond in ['C', 'HF']:
+        g1 = df[(df['Sex'] == 'M') & (df['Condition'] == cond)]
+        g2 = df[(df['Sex'] == 'F') & (df['Condition'] == cond)]
+        comparisons.append(('M_{}'.format(cond), 'F_{}'.format(cond), g1[outcome], g2[outcome]))
+
+    records = []
+    for group1_name, group2_name, g1, g2 in comparisons:
+        # Perform t-test or another method if needed
+        stat, pval = ttest_ind(g1.dropna(), g2.dropna(), equal_var=False)
+        d = effect_size_cohen_d(g1.dropna(), g2.dropna())
+        meandiff = g1.mean() - g2.mean()
+        ci_low, ci_upp = norm.interval(0.95, loc=d, scale=0.1)  # Approximate CI, for plotting
+        records.append({
+            'group1': group1_name,
+            'group2': group2_name,
+            'meandiff': meandiff,
+            'p-adj': pval,
+            'lower': ci_low,
+            'upper': ci_upp,
+            'Cohen_d': d
+        })
+
+    return pd.DataFrame(records)
+
+
 def effect_size_cohen_d(x, y):
     nx, ny = len(x), len(y)
     dof = nx + ny - 2
@@ -101,6 +142,12 @@ def run_analysis(args):
     # Save derived metrics
     derived_df.to_csv(os.path.join(args.output_dir, derived_report_file))
     print(f'Saved to {derived_report_file}')
+
+    # Full correlation matrix for heatmap
+    corr_matrix = derived_df.corr(method='pearson')  # or 'spearman' if you prefer
+    corr_matrix_file = 'correlation_matrix.csv'
+    corr_matrix.to_csv(os.path.join(args.output_dir, corr_matrix_file))
+    print(f'Saved correlation matrix to {corr_matrix_file}')
 
     # Summary table
     summary = summary_table(df, derived_df)
@@ -119,7 +166,7 @@ def run_analysis(args):
         aov = two_way_anova(df, outcome, args.adjust_age, args.adjust_weight)
         aov['Outcome'] = outcome
         all_aov.append(aov)
-        post = posthoc_tukey(df, outcome)
+        post = filtered_posthoc_tukey(df, outcome)
         post['Outcome'] = outcome
         post['Cohen_d'] = post.apply(lambda row: effect_size_cohen_d(
             df[df['Sex']+'_'+df['Condition']==row['group1']][outcome].dropna(),

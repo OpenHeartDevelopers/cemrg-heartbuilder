@@ -10,7 +10,7 @@
             "request": "launch",
             "program": "${file}",
             "console": "integratedTerminal",
-            "args": "/Users/josealonsosolis-lemus/Library/CloudStorage/Dropbox/ic/from_office/report.csv --remove-excluded "
+            "args": "--input-file ~/data/results_4ch/report.csv --derived-csv ~/data/results_4ch/derived_report.csv --posthoc-csv ~/data/results_4ch/posthoc_results.csv --mesh-corr-csv ~/data/results_4ch/mesh_activation_correlations.csv --corr-matrix-csv ~/data/results_4ch/correlation_matrix.csv --format png"
         }
     ]
 }
