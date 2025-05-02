@@ -7,11 +7,14 @@ import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from statsmodels.stats.multitest import multipletests
 
+from plot_cardiac_distributions import METRICS_DICT
+
 derived_report_file='derived_report.csv'
 summary_table_file='summary_table.csv'
 anova_results_file='anova_results.csv'
 posthoc_results_file='posthoc_results.csv'
 mesh_activation_correlations_file='mesh_activation_correlations.csv'
+levene_test_results_file='levene_test_results.csv'
 
 def load_and_clean(csv_file, remove_excluded=False):
     df = pd.read_csv(csv_file)
@@ -26,24 +29,41 @@ def load_and_clean(csv_file, remove_excluded=False):
             df[col] = df[col].astype(str).str.upper()
     return df
 # Case,Sex,Condition,HF_type,Age,Weight,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,STRAINS_LV,STRAINS_RV,ST, RAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A
-def derive_metrics(df):
+def derive_metrics(df, strain_per_vol=False, atr_to_vent_ratio=False, vol_ratio=True, symmetry=False):
+    list_of_derived = []  #[ 'STRAIN_per_VOL','Atr_to_Vent','Vol_LV_RV_Ratio','Vol_LA_RA_Ratio','Sym_Vol']
     # Strain per volume
-    for chamber in ['LV','RV','LA','RA']:
-        df[f'STRAIN_per_VOL_{chamber}'] = df[f'STRAINS_{chamber}'] / df[f'Vol_{chamber}']
-    # Atrial-to-Ventricular strain ratio (mean atrial strains / mean ventricular strains)
-    df['Atr_to_Vent_Strain_Ratio'] = (
-        df[['STRAINS_LA','STRAINS_RA']].mean(axis=1) /
-        df[['STRAINS_LV','STRAINS_RV']].mean(axis=1)
-    )
-    # Left-to-Right volume ratios
-    df['Vol_LV_RV_Ratio'] = df['Vol_LV'] / df['Vol_RV']
-    df['Vol_LA_RA_Ratio'] = df['Vol_LA'] / df['Vol_RA']
-    # Symmetry metrics
-    df['Sym_Vol_LV_RV'] = (df['Vol_LV'] - df['Vol_RV']).abs()
-    df['Sym_Vol_LA_RA'] = (df['Vol_LA'] - df['Vol_RA']).abs()
-    derived_cols = [c for c in df.columns if any(prefix in c for prefix in [
-        'STRAIN_per_VOL','Atr_to_Vent','Vol_LV_RV_Ratio','Vol_LA_RA_Ratio','Sym_Vol'
-    ])]
+    if strain_per_vol:
+        for chamber in ['LV','RV','LA','RA']:
+            df[f'STRAIN_per_VOL_{chamber}'] = df[f'STRAINS_{chamber}'] / df[f'Vol_{chamber}']
+        list_of_derived.append('STRAINS_per_VOL')
+    
+    if atr_to_vent_ratio:
+        # Atrial-to-Ventricular strain ratio (mean atrial strains / mean ventricular strains)
+        df['Atr_to_Vent_Strain_Ratio'] = (
+            df[['STRAINS_LA','STRAINS_RA']].mean(axis=1) /
+            df[['STRAINS_LV','STRAINS_RV']].mean(axis=1)
+        )
+        list_of_derived.append('Atr_to_Vent')
+
+    if vol_ratio:
+        # Left-to-Right volume ratios
+        df['Vol_LV_RV_Ratio'] = df['Vol_LV'] / df['Vol_RV']
+        df['Vol_LA_RA_Ratio'] = df['Vol_LA'] / df['Vol_RA']
+        df['norm_delta_Vol_LV'] = df['delta_Vol_LV'] / (df['Vol_LV'] - df['delta_Vol_LV'])
+        df['norm_delta_Vol_RV'] = df['delta_Vol_RV'] / (df['Vol_RV'] - df['delta_Vol_RV'])
+        df['norm_delta_Vol_LA'] = df['delta_Vol_LA'] / (df['Vol_LA'] - df['delta_Vol_LA'])
+        df['norm_delta_Vol_RA'] = df['delta_Vol_RA'] / (df['Vol_RA'] - df['delta_Vol_RA'])
+        list_of_derived.append('Vol_LV_RV_Ratio')
+        list_of_derived.append('Vol_LA_RA_Ratio')
+        list_of_derived.append('norm_delta_Vol')
+
+    if symmetry:
+        # Symmetry metrics
+        df['Sym_Vol_LV_RV'] = (df['Vol_LV'] - df['Vol_RV']).abs()
+        df['Sym_Vol_LA_RA'] = (df['Vol_LA'] - df['Vol_RA']).abs()
+        list_of_derived.append('Sym_Vol')
+
+    derived_cols = [c for c in df.columns if any(prefix in c for prefix in list_of_derived)]
 
     # Include the 'sex', 'condition', and 'hf_type' columns in the derived DataFrame
     # additional_cols = ['Sex', 'Condition', 'HF_type']
@@ -65,7 +85,7 @@ def summary_table(df, derived_df):
         'HF-N_F': ((df['Condition']=='HF') & (df['HF_type']=='N') & (df['Sex']=='F'))
     }
     summary = []
-    all_metrics = [col for col in df.columns if col.startswith(('Vol_','STRAINS_','MAX_STRAINS_','V_TAT','A_TAT'))] + list(derived_df.columns)
+    all_metrics = [col for col in df.columns if col.startswith(('Age', 'Vol_','delta_Vol_','V_TAT','A_TAT'))] + list(derived_df.columns)
     for grp, mask in groups.items():
         sub = df[mask]
         for metric in all_metrics:
@@ -100,13 +120,14 @@ def filtered_posthoc_tukey(df, outcome):
     for sex in ['F', 'M']:
         g1 = df[(df['Sex'] == sex) & (df['Condition'] == 'HF')]
         g2 = df[(df['Sex'] == sex) & (df['Condition'] == 'C')]
-        comparisons.append(('{}_HF'.format(sex), '{}_C'.format(sex), g1[outcome], g2[outcome]))
+        comparisons.append((f'{sex}_HF', f'{sex}_C', g1[outcome], g2[outcome]))
 
     # Within-condition M vs F
     for cond in ['C', 'HF']:
         g1 = df[(df['Sex'] == 'M') & (df['Condition'] == cond)]
         g2 = df[(df['Sex'] == 'F') & (df['Condition'] == cond)]
-        comparisons.append(('M_{}'.format(cond), 'F_{}'.format(cond), g1[outcome], g2[outcome]))
+        # (f'M_{cond}', f'F_{cond}', g1[outcome], g2[outcome])
+        comparisons.append((f'M_{cond}', f'F_{cond}', g1[outcome], g2[outcome]))
 
     records = []
     for group1_name, group2_name, g1, g2 in comparisons:
@@ -137,6 +158,7 @@ def effect_size_cohen_d(x, y):
 
 def run_analysis(args):
     df = load_and_clean(args.csv_file, args.remove_excluded)
+    important_metrics = METRICS_DICT['original']
     df, derived_df = derive_metrics(df)
 
     # Save derived metrics
@@ -144,7 +166,9 @@ def run_analysis(args):
     print(f'Saved to {derived_report_file}')
 
     # Full correlation matrix for heatmap
-    corr_matrix = derived_df.corr(method='pearson')  # or 'spearman' if you prefer
+    # concatenate important metrics from df with derived metrics
+    df_metrics_to_corr = df[important_metrics].join(derived_df)
+    corr_matrix = df_metrics_to_corr.corr(method='pearson')  # or 'spearman' if you prefer
     corr_matrix_file = 'correlation_matrix.csv'
     corr_matrix.to_csv(os.path.join(args.output_dir, corr_matrix_file))
     print(f'Saved correlation matrix to {corr_matrix_file}')
@@ -155,11 +179,25 @@ def run_analysis(args):
     print(f'Saved to {summary_table_file}')
 
     # Levene's test for Vol_LV by Sex and Condition
-    lev_sex = levene(df[df['Sex']=='M']['Vol_LV'], df[df['Sex']=='F']['Vol_LV'], nan_policy='omit')
-    lev_cond = levene(df[df['Condition']=='HF']['Vol_LV'], df[df['Condition']=='C']['Vol_LV'], nan_policy='omit')
+    levene_results = {}
+    for metric in important_metrics: 
+        lev_sex = levene(df[df['Sex']=='M'][metric], df[df['Sex']=='F'][metric], nan_policy='omit')
+        lev_cond = levene(df[df['Condition']=='HF'][metric], df[df['Condition']=='C'][metric], nan_policy='omit')
+        levene_results[metric] = {
+            'Sex': [lev_sex.statistic, lev_sex.pvalue],
+            'Condition': [lev_cond.statistic, lev_cond.pvalue]
+        }
+    
+    import json 
+    with open(os.path.join(args.output_dir, 'levene.json'), 'w') as f:
+        json.dump(levene_results, f, indent=4)
+    # levene_df = pd.DataFrame(levene_results).T
+    # levene_df.columns = ['Levene_Statistic', 'p-value']
+    # levene_df.to_csv(os.path.join(args.output_dir, levene_test_results_file), index=True)
+    # print(f'Saved Levene\'s test results to {levene_test_results_file}')
 
     # ANOVA and post-hoc
-    outcomes = ['Vol_LV','STRAINS_LV'] + list(derived_df.columns)
+    outcomes = important_metrics + list(derived_df.columns)
     all_aov = []
     all_post = []
     for outcome in outcomes:

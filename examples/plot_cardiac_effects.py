@@ -13,6 +13,15 @@ from matplotlib.lines import Line2D
 
 from plot_cardiac_distributions import METRICS_DICT
 
+LARGE_EFFECT_COLOUR = 'green'
+LARGE_EFFECT_THRESHOLD = 0.6
+SMALL_EFFECT_COLOUR = 'gray'
+MARKER_SIZE = 6
+P_ADJ_THRESHOLD = 0.05
+P_ADJ_FDR_THRESHOLD = 0.15
+P_MARKER_OFFSET = 0.12
+P_VAL_STR_OFFSET = 0.25
+
 def load_data(path):
     df = pd.read_csv(path)
     return df
@@ -35,11 +44,6 @@ def get_parser():
     return parser
 
 def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=False):
-    import os
-    import numpy as np
-    import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
-
     df = posthoc.copy()
 
     # Split groups into sex and condition
@@ -56,7 +60,7 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
 
     # If restricted: filter for significance
     if restricted:
-        df = df[(df['p-adj'] < 0.05) | (df['p-adj-FDR'] < 0.15)].copy()
+        df = df[(df['p-adj'] < P_ADJ_THRESHOLD) | (df['p-adj-FDR'] < P_ADJ_FDR_THRESHOLD)].copy()
 
     # Create comparison label
     df['Comparison'] = df['group1'] + ' vs ' + df['group2']
@@ -67,7 +71,7 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         y_positions = range(len(group_df))
 
         # Determine color by effect size
-        colors = group_df['Cohen_d'].apply(lambda x: 'darkgreen' if np.abs(x) > 0.5 else 'gray')
+        colors = group_df['Cohen_d'].apply(lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > LARGE_EFFECT_THRESHOLD else SMALL_EFFECT_COLOUR)
 
         # Clip long error bars
         xerr_var = [
@@ -100,19 +104,19 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         # Significance annotations
         for i, (x, pval, pval_fdr) in enumerate(zip(group_df['Cohen_d'], group_df['p-adj'], group_df['p-adj-FDR'])):
             sig = ''
-            if pval < 0.05:
+            if pval < P_ADJ_THRESHOLD:
                 sig = '*'
-            elif pval_fdr < 0.15:
+            elif pval < P_ADJ_FDR_THRESHOLD:
                 sig = '•'
-            ax.text(x, i + 0.25, sig, fontsize=10, ha='center')
-            ax.text(x, i - 0.25, f"p={pval_fdr:.3f}", fontsize=8, ha='center')
+            ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
+            ax.text(x, i - P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center') # use pval or pval_fdr as needed
 
         # Legend
         legend_elements = [
-            Line2D([0], [0], marker='o', color='w', label='|d| > 0.5', markerfacecolor='darkgreen', markersize=8),
-            Line2D([0], [0], marker='o', color='w', label='|d| ≤ 0.5', markerfacecolor='gray', markersize=8),
-            Line2D([0], [0], marker='', color='w', label='* p < 0.05 (uncorrected)'),
-            Line2D([0], [0], marker='', color='w', label='• FDR < 0.15')
+            Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)')
+            # ,Line2D([0], [0], marker='', color='w', label=f'• FDR < {P_ADJ_FDR_THRESHOLD}')
         ]
         ax.legend(handles=legend_elements, loc='lower right')
 
@@ -120,7 +124,8 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         max_val = np.ceil(np.abs(group_df['Cohen_d']).max() * 1.1)
         ax.set_xlim(-max_val, max_val)
 
-        plt.tight_layout()
+        if not restricted:
+            plt.tight_layout()
 
         # Save
         fname_prefix = 'forest_restricted' if restricted else 'forest_full'
@@ -132,12 +137,7 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         plt.close()
 
 
-def forest_plot(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=False):
-    import os
-    import numpy as np
-    import matplotlib.pyplot as plt
-    from matplotlib.lines import Line2D
-
+def forest_plot(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=True):
     df = posthoc.copy()
 
     # Split group strings into sex and condition
@@ -163,7 +163,7 @@ def forest_plot(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=
     y_positions = range(len(df))
 
     # Determine point color by effect size
-    colors = df['Cohen_d'].apply(lambda x: 'darkgreen' if np.abs(x) > 0.5 else 'gray')
+    colors = df['Cohen_d'].apply(lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > 0.5 else SMALL_EFFECT_COLOUR)
 
     # Clip long error bars
     xerr_var = [
@@ -196,19 +196,19 @@ def forest_plot(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=
     # Annotate p-values and significance
     for i, (x, pval, pval_fdr) in enumerate(zip(df['Cohen_d'], df['p-adj'], df['p-adj-FDR'])):
         sig = ''
-        if pval < 0.05:
+        if pval < P_ADJ_THRESHOLD:
             sig = '*'
-        elif pval_fdr < 0.15:
+        elif pval < P_ADJ_FDR_THRESHOLD:
             sig = '•'
-        ax.text(x, i + 0.25, sig, fontsize=10, ha='center')
-        ax.text(x, i - 0.25, f"p={pval_fdr:.3f}", fontsize=8, ha='center')
+        ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
+        ax.text(x, i -  P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center')
 
     # Legend
     legend_elements = [
-        Line2D([0], [0], marker='o', color='w', label='|d| > 0.5', markerfacecolor='darkgreen', markersize=8),
-        Line2D([0], [0], marker='o', color='w', label='|d| ≤ 0.5', markerfacecolor='gray', markersize=8),
-        Line2D([0], [0], marker='', color='w', label='* p < 0.05 (uncorrected)'),
-        Line2D([0], [0], marker='', color='w', label='• FDR < 0.15')
+        Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
+        Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
+        Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)')
+        # ,Line2D([0], [0], marker='', color='w', label=f'• FDR < {P_ADJ_FDR_THRESHOLD}')
     ]
     ax.legend(handles=legend_elements, loc='lower right')
 
