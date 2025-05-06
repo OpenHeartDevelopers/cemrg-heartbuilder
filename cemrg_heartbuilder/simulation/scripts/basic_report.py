@@ -11,7 +11,11 @@ from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(log_name=__name__)
 
 TAGS = {
+    'LV' : ['LV'],
+    'RV' : ['RV'],
     'ventricles' : ['LV', 'RV', 'FEC', 'FEC_RV', 'FEC_SV'],
+    'LA' : ['LA'],
+    'RA' : ['RA'],
     'atria' : ['LA', 'RA', 'BB']
 }
 
@@ -101,9 +105,9 @@ def main(args) :
     activation_file = find_file_in_folder(ep_folder, 'Y.txt')
     if not activation_file:
         logger.error('Could not find activation file')
-        activation_data = [np.nan] * 2
+        activation_data = [np.nan] * 6
     else :
-        activation_data = np.loadtxt(activation_file, dtype=float) # A_TAT, V_TAT`
+        activation_data = np.loadtxt(activation_file, dtype=float) # LV_TAT, RV_TAT, V_TAT, LA_TAT, RA_TAT, A_TAT
     
     mechanics_file = find_file_in_folder(mechanics_folder, 'Y.txt')
     if not activation_file:
@@ -114,7 +118,8 @@ def main(args) :
         mechanics_data = np.loadtxt(mechanics_file, dtype=float) 
 
     report_tuple = (case_name,n_elem_dict["ventricles"],n_elem_dict["atria"],
-                    activation_data[1], activation_data[0], 
+                    activation_data[1], activation_data[0], activation_data[2], 
+                    activation_data[3], activation_data[4], activation_data[5], 
                     mechanics_data[0], mechanics_data[1], mechanics_data[2], mechanics_data[3],
                     mechanics_data[4], mechanics_data[5], mechanics_data[6], mechanics_data[7],
                     mechanics_data[8], mechanics_data[9], mechanics_data[10], mechanics_data[11], mechanics_data[12], mechanics_data[13], 
@@ -127,7 +132,8 @@ def main(args) :
         write_type = 'w' if not os.path.exists(args.append_output_to) else 'a'
         with open(args.append_output_to, write_type) as f:
             if write_type == 'w' : 
-                title = 'Case,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,'
+                title = 'Case,N_Ventricles,N_Atria,LV_TAT,RV_TAT,V_TAT,LA_TAT,RA_TAT,A_TAT,'
+                title += 'Vol_LV,Vol_RV,Vol_LA,Vol_RA,'
                 title += 'delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,'
                 title += 'STRAINS_LV,STRAINS_RV,STRAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,'
                 title += 'MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A'

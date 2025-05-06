@@ -62,27 +62,29 @@ def swap_between_binary_and_text(heartFolder:str, sims_folder:str, simulation_me
     fourch.set_log_dir(fourch.SIMS('logs'))
     elempath = fourch.SIMS(f'{simulation_mesh}')
 
-    belem_exists, txt_extists = check_binary_or_txt(elempath)
+    return basic_swap_between_binary_and_text(elempath, ext_needed)
+
+def basic_swap_between_binary_and_text(meshpath:str, ext_needed:str) -> str: 
+    if ext_needed  not in EXT_CHOICES:
+        error_msg = f"Extension not recognised. Accepted: {EXT_CHOICES}"
+        logger.error(error_msg)
+        raise Exception(error_msg)
     
-    if (ext_needed == 'elem' and txt_extists) or (ext_needed == 'belem' and belem_exists) : 
-        logger.info(f'No conversion needed, txt mesh file found: {elempath}.{ext_needed}')    
-        return elempath, ext_needed
-    
+    meshpath_no_ext = os.path.splitext(meshpath)[0]
     ifmt = '' 
     ofmt = ''
-    logger.info(f'Converting mesh file to txt format: {elempath}.{ext_needed}')
-    if ext_needed == 'elem' and belem_exists :
+    if ext_needed == 'elem' :
         ifmt = 'carp_bin'
         ofmt = 'carp_txt'
-
-    if ext_needed == 'belem' and txt_extists :
+    elif ext_needed == 'belem' :
         ifmt = 'carp_txt'
         ofmt = 'carp_bin'
 
-    fourch.mw.convert(elempath, elempath, ifmt=ifmt, ofmt=ofmt)
+    mshtl = MeshtoolWrapper()
+    mshtl.set_log_dir(os.path.dirname(meshpath))
+    mshtl.convert(meshpath_no_ext, meshpath_no_ext, ifmt=ifmt, ofmt=ofmt)
 
-    logger.info(f'Path to mesh: {elempath}')
-    return elempath, ext_needed
+    return f'{meshpath_no_ext}.{ext_needed}', ext_needed
 
 def write_region_tags(f, tag_names, cv_name, k_name, tags, params, return_tags_list):
     for tag_name in tag_names:
