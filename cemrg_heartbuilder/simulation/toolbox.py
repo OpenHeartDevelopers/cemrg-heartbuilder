@@ -311,3 +311,13 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
         count += 1
 
     np.savetxt(output_file,output,fmt="%g")
+    output_file_explanation = output_file.replace('.txt', '_explanation.txt')
+    with open(output_file_explanation, 'w') as f:
+        f.write('LV RV V LA RA A\n')
+        f.write('\tActivation time difference between max and min activation time in the region.\n')
+        f.write('\tLV: Left Ventricle\n')
+        f.write('\tRV: Right Ventricle\n')
+        f.write('\tV: Ventricles (LV + RV + FEC)\n')
+        f.write('\tLA: Left Atrium\n')
+        f.write('\tRA: Right Atrium\n')
+        f.write('\tA: Atria (LA + RA + BB)\n')
