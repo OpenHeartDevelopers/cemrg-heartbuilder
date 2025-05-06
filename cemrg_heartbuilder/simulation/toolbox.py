@@ -14,7 +14,13 @@ MAX_PROBLEMATIC_VTX = 100
 PROBLEMATIC_VTX_RANGE = [0.001, 0.005]
 
 def get_vtx_eidx(elem, tags, tag_keys: list) -> tuple: 
-    tags_list = [tags[v] for v in tag_keys] 
+    tags_list = []
+    for tag_key in tag_keys:
+        if type(tags[tag_key]) == list:
+            tags_list.extend(tags[tag_key])
+        else:
+            tags_list.append(tags[tag_key])
+    # tags_list = [tags[v] for v in tag_keys]
     eidx = np.where(np.isin(elem[:,-1],tags_list)==1)[0]
     vtx = np.unique(elem[eidx,0:4].flatten())
 
@@ -264,14 +270,23 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
     logger.info('Reading mesh elem file...')
     elem = read_elem(elem_file, 'Tt', tags=True)
     # num_elems = elem.shape[0]
+
+    LV_VTX, _ = get_vtx_eidx(elem, tags, ["LV"])
+    RV_VTX, _ = get_vtx_eidx(elem, tags, ["RV"])
+    FEC_VTX, _ = get_vtx_eidx(elem, tags, ["FEC_LV", "FEC_RV", "FEC_SV"])
+    LA_VTX, _ = get_vtx_eidx(elem, tags, ["LA"])
+    RA_VTX, _ = get_vtx_eidx(elem, tags, ["RA"])
+    BB_VTX, _ = get_vtx_eidx(elem, tags, ["BB", "bachmann_bundle"])
      
-    V_EIDX = np.where(np.isin(elem[:,-1],tags["ventricles"]+tags["fast_endo"])==1)[0] # fast_endo is the same as FEC in the tags
-    A_EIDX = np.where(np.isin(elem[:,-1],tags["atria"]+tags["bachmann_bundle"])==1)[0] # bachmann_bundle is the same as BB in the tags
+    # V_EIDX = np.where(np.isin(elem[:,-1],tags["ventricles"]+tags["fast_endo"])==1)[0] # fast_endo is the same as FEC in the tags
+    # A_EIDX = np.where(np.isin(elem[:,-1],tags["atria"]+tags["bachmann_bundle"])==1)[0] # bachmann_bundle is the same as BB in the tags
 
-    V_VTX = np.unique(elem[V_EIDX,0:4].flatten())
-    A_VTX = np.unique(elem[A_EIDX,0:4].flatten())
+    V_VTX = LV_VTX.tolist() + RV_VTX.tolist() + FEC_VTX.tolist()
+    A_VTX = LA_VTX.tolist() + RA_VTX.tolist() + BB_VTX.tolist()
 
-    output = np.zeros((len(sample_list),2))
+    output = np.zeros((len(sample_list),6)) # 6 columns: LV, RV, V, LA, RA, A 
+
+    list_of_vtx = [(LV_VTX, "LV"), (RV_VTX, "RV"), (V_VTX, "Ventricles"), (LA_VTX, "LA"), (RA_VTX, "RA"), (A_VTX, "Atria")]
 
     count = 0
     for dat_i in sample_list:
@@ -287,14 +302,12 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
             logger.warning(f"[WARNING] {np.count_nonzero(act > MAX_AT):,.0f} elements have activation times greater than {MAX_AT:,.0f}. Capping them to {MAX_AT:,.0f}.")
             act[act > MAX_AT] = MAX_AT
             np.savetxt(dat_file.replace('.dat', '_mod.dat'), act, fmt="%g")
-        
-        V_VTX = check_act(act, V_VTX, "ventricles")
-        A_VTX = check_act(act, A_VTX, "atria")
-            
-        output[count, 0] = np.max(act[A_VTX]) - np.min(act[A_VTX])
-        output[count, 1] = np.max(act[V_VTX]) - np.min(act[V_VTX])
 
-        logger.info(f'Output for {dat_i}: Atria: {output[count,0]}, Ventricles: {output[count,1]}')
+        for ix, (vtx, name) in enumerate(list_of_vtx):
+            vtx = check_act(act, vtx, name)
+            output[count, ix] = np.max(act[vtx]) - np.min(act[vtx])
+            logger.info(f'Output for {dat_i}: {name}: {output[count,ix]}')
+
         count += 1
 
     np.savetxt(output_file,output,fmt="%g")
