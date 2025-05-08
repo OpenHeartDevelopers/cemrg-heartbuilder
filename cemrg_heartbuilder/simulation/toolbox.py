@@ -259,7 +259,7 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
         if problematic_vtx.size > 0:
             for i in problematic_vtx:
                 vertex_index = vtx_res[i]
-                logger.info(f"Vertex {vertex_index} in {where_str} has activation time > MAX_AT.")
+                logger.info(f"Vertex {vertex_index} in {where_str} has activation time > MAX_AT ({MAX_AT}).")
             
             vtx_res = np.setdiff1d(vtx_res, vtx_res[problematic_vtx])
             
