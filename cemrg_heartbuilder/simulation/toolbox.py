@@ -283,8 +283,8 @@ def electrophysiology_output(simulation_output_folder, elem_file, tags, sample_l
     # V_EIDX = np.where(np.isin(elem[:,-1],tags["ventricles"]+tags["fast_endo"])==1)[0] # fast_endo is the same as FEC in the tags
     # A_EIDX = np.where(np.isin(elem[:,-1],tags["atria"]+tags["bachmann_bundle"])==1)[0] # bachmann_bundle is the same as BB in the tags
 
-    V_VTX = LV_VTX.tolist() + RV_VTX.tolist() + FEC_VTX.tolist()
-    A_VTX = LA_VTX.tolist() + RA_VTX.tolist() + BB_VTX.tolist()
+    V_VTX = np.union1d(np.union1d(LV_VTX, RV_VTX), FEC_VTX)
+    A_VTX = np.union1d(np.union1d(LA_VTX, RA_VTX), BB_VTX)
 
     output = np.zeros((len(sample_list),6)) # 6 columns: LV, RV, V, LA, RA, A 
 
