@@ -14,11 +14,8 @@ def get_parser() -> argparse.ArgumentParser:
     parser.add_argument('--simulation-mesh', '-simulation-mesh', type=str, help='Path to the simulation mesh', required=True)
     parser.add_argument('--tags-file', '-tags-file', type=str, help='Path to the tags file', required=True)
     parser.add_argument('--dat-files', '-dat-files', nargs='+', type=str, help='List of dat files', required=True)
-    parser.add_argumnet('--output-filename', '-output-filename', type=str, help='Output filename', default='Y.txt')
+    parser.add_argument('--output-filename', '-output-filename', type=str, help='Output filename', default='Y.txt')
     
-    ep_output_group = parser.add_argument_group('Electrophysiology output')
-    ep_output_group.add_argument('--output-filename', '-output-filename', type=str, help='Output filename', default='Y.txt')
-
     return parser
 
 
@@ -34,7 +31,7 @@ def main(args) :
     tags_modified["bachmann_bundle"] = [tags_modified["BB"]]
 
     output_path = os.path.join(args.simulation_output_folder, args.output_filename)
-    electrophysiology_output(args.simulation_output_folder, f'{elempath}.{ext}', tags_modified, args.dat_files, output_path)
+    electrophysiology_output(args.simulation_output_folder, elempath, tags_modified, args.dat_files, output_path)
 
 if __name__ == "__main__":
     parser = get_parser()
