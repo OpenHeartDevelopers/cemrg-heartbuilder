@@ -28,7 +28,7 @@ def load_and_clean(csv_file, remove_excluded=False):
         if col in df.columns:
             df[col] = df[col].astype(str).str.upper()
     return df
-# Case,Sex,Condition,HF_type,Age,Weight,N_Ventricles,N_Atria,V_TAT,A_TAT,Vol_LV,Vol_RV,Vol_LA,Vol_RA,delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,STRAINS_LV,STRAINS_RV,ST, RAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A
+# Case,Sex,Condition,HF_type,Age,Weight,N_Ventricles,N_Atria,TAT_V,TAT_A,Vol_LV,Vol_RV,Vol_LA,Vol_RA,delta_Vol_LV,delta_Vol_RV,delta_Vol_LA,delta_Vol_RA,STRAINS_LV,STRAINS_RV,ST, RAINS_LA,STRAINS_RA,STRAINS_V,STRAINS_A,MAX_STRAINS_LV,MAX_STRAINS_RV,MAX_STRAINS_LA,MAX_STRAINS_RA,MAX_STRAINS_V,MAX_STRAINS_A
 def derive_metrics(df, strain_per_vol=False, atr_to_vent_ratio=False, vol_ratio=True, symmetry=False):
     list_of_derived = []  #[ 'STRAIN_per_VOL','Atr_to_Vent','Vol_LV_RV_Ratio','Vol_LA_RA_Ratio','Sym_Vol']
     # Strain per volume
@@ -85,7 +85,7 @@ def summary_table(df, derived_df):
         'HF-N_F': ((df['Condition']=='HF') & (df['HF_type']=='N') & (df['Sex']=='F'))
     }
     summary = []
-    all_metrics = [col for col in df.columns if col.startswith(('Age', 'Vol_','delta_Vol_','V_TAT','A_TAT'))] + list(derived_df.columns)
+    all_metrics = [col for col in df.columns if col.startswith(('Age', 'Vol_','delta_Vol_','TAT_'))] + list(derived_df.columns)
     for grp, mask in groups.items():
         sub = df[mask]
         for metric in all_metrics:
@@ -222,7 +222,7 @@ def run_analysis(args):
 
     # Correlations (mesh size vs activation)
     corr = []
-    for mesh, act in [('N_Ventricles','V_TAT'),('N_Atria','A_TAT')]:
+    for mesh, act in [('N_Ventricles','TAT_V'),('N_Atria','TAT_A')]:
         r, p = (pearsonr if shapiro(df[mesh].dropna())[1]>0.05 and shapiro(df[act].dropna())[1]>0.05 else spearmanr)(
             df[mesh].dropna(), df[act].dropna())
         corr.append([mesh, act, r, p])

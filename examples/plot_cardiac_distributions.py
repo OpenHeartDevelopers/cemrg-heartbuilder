@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from pandas.api.types import CategoricalDtype
 
 METRICS_DICT = {
-    'original' : ['A_TAT', 'V_TAT', 'Vol_LV', 'Vol_RV', 'delta_Vol_LV', 'delta_Vol_RV'],
+    'original' : ['TAT_A', 'TAT_V', 'Vol_LV', 'Vol_RV', 'delta_Vol_LV', 'delta_Vol_RV'],
     'derived'  : ['Vol_LV_RV_Ratio', 'Vol_LA_RA_Ratio'] 
     }
 

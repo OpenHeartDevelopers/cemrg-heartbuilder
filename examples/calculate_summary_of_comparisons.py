@@ -38,7 +38,7 @@ def analyze_groups(df, output_dir):
     # Comparisons by Sex
     for var in ['Vol_LV', 'Vol_RV', 'Vol_LA', 'Vol_RA',
                 'STRAINS_LV', 'STRAINS_RV', 'STRAINS_A',
-                'V_TAT', 'A_TAT']:
+                'TAT_V', 'TAT_A']:
         males = df[df['Sex'] == 'M'][var]
         females = df[df['Sex'] == 'F'][var]
         test_name, stat, p = run_test(males, females)
@@ -62,7 +62,7 @@ def analyze_groups(df, output_dir):
         results.append(['HF_type', var, test_name, stat, p])
 
     # Correlations
-    for var1, var2 in [('STRAINS_LV', 'Vol_LV'), ('STRAINS_V', 'V_TAT')]:
+    for var1, var2 in [('STRAINS_LV', 'Vol_LV'), ('STRAINS_V', 'TAT_V')]:
         x = df[var1]
         y = df[var2]
         method, r, p = run_correlation(x, y)
