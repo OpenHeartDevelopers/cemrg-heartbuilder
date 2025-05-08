@@ -96,12 +96,9 @@ def main(args) :
     elem = read_elem(mesh_path)
     elem_tags = elem[:, -1]
     n_elem_dict = { 'ventricles' : 0 ,  'atria' : 0 }
-    for key, value in TAGS.items() : 
-        for tag in value:
-            if tag not in n_elem_dict.keys():
-                continue
-
-            n_elem_dict[key] += np.sum(elem_tags == tags[tag])
+    for key, _ in n_elem_dict.items(): 
+        for tag_key in TAGS[key] : 
+            n_elem_dict[key] += np.sum(elem_tags == tags[tag_key])
 
     if args.case_name is not None:
         case_name = args.case_name
