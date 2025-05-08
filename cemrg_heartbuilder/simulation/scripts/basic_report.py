@@ -88,14 +88,36 @@ def main(args) :
     except KeyError:
         tags['FEC'] = tags['FEC_LV']
 
+    try: 
+        print(tags['BB'])
+    except KeyError:
+        tags['BB'] = tags['bachmann_bundle']
+
     
     elem = read_elem(mesh_path)
     elem_tags = elem[:, -1]
-    n_elem_dict = {'ventricles' : 0, 'atria' : 0}
+    n_elem_dict_aux = {
+        "LV" : 0,
+        "RV" : 0,
+        "FEC_LV" : 0, 
+        "FEC_RV" : 0, 
+        "FEC_SV" : 0, 
+        "LA" : 0,
+        "RA" : 0,
+        "BB" : 0
+    }
     for key, value in TAGS.items() : 
         for tag in value:
-            n_elem_dict[key] += np.sum(elem_tags == tags[tag])
+            n_elem_dict_aux[key] += np.sum(elem_tags == tags[tag])
 
+    n_elem_dict = {
+        'LV' : n_elem_dict_aux["LV"],
+        'RV' : n_elem_dict_aux["RV"],
+        'ventricles' : n_elem_dict_aux["LV"] + n_elem_dict_aux["FEC_LV"] + n_elem_dict_aux["FEC_RV"] + n_elem_dict_aux["FEC_SV"], 
+        'LA' : n_elem_dict_aux["LA"],
+        'RA' : n_elem_dict_aux["RA"],
+        'atria' : n_elem_dict_aux["LA"] + n_elem_dict_aux["RA"] + n_elem_dict_aux["BB"]
+    }
     if args.case_name is not None:
         case_name = args.case_name
     else : 
