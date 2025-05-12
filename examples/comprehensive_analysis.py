@@ -14,6 +14,7 @@ summary_table_file='summary_table.csv'
 anova_results_file='anova_results.csv'
 posthoc_results_file='posthoc_results.csv'
 mesh_activation_correlations_file='mesh_activation_correlations.csv'
+corr_matrix_file='correlation_matrix.csv'
 levene_test_results_file='levene_test_results.csv'
 
 def load_and_clean(csv_file, remove_excluded=False):
@@ -167,9 +168,11 @@ def run_analysis(args):
 
     # Full correlation matrix for heatmap
     # concatenate important metrics from df with derived metrics
-    df_metrics_to_corr = df[important_metrics].join(derived_df)
+    derived_reset = derived_df.reset_index()  
+    df_metrics_to_corr = ( df[['Case'] + important_metrics].merge(derived_reset, on='Case', how='left'))
+    df_metrics_to_corr = df_metrics_to_corr.drop(columns=['Case'])
+    
     corr_matrix = df_metrics_to_corr.corr(method='pearson')  # or 'spearman' if you prefer
-    corr_matrix_file = 'correlation_matrix.csv'
     corr_matrix.to_csv(os.path.join(args.output_dir, corr_matrix_file))
     print(f'Saved correlation matrix to {corr_matrix_file}')
 
