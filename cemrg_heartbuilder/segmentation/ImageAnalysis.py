@@ -26,7 +26,6 @@ class MaskOperationMode(Enum):
   ADD = 4
   NO_OVERRIDE = 5
 
-ORIENT_CHOICES = ['LPS', 'RAI', 'LAI', 'RPS']
 class ImageAnalysis: 
     def __init__(self, path2points="", debug=False):
         self._path2points = path2points
