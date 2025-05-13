@@ -11,7 +11,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-from plot_cardiac_distributions import METRICS_DICT
+from plot_cardiac_distributions import METRICS_DICT, metric_tick_map, tick_label_map
 
 LARGE_EFFECT_COLOUR = 'green'
 LARGE_EFFECT_THRESHOLD = 0.6
@@ -43,37 +43,46 @@ def get_parser():
     parser.add_argument('--show', action='store_true')
     return parser
 
-def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=False):
+def forest_plot( posthoc,  output_dir,  fmt='png',  dpi=300,  show=False,  restricted=False,  group_by_measurement=False):
     df = posthoc.copy()
 
     # Split groups into sex and condition
     df[['group1_sex', 'group1_condition']] = df['group1'].str.split('_', expand=True)
     df[['group2_sex', 'group2_condition']] = df['group2'].str.split('_', expand=True)
 
-    # Filter relevant comparisons
+    # Keep only M vs F or HF vs C
     df = df[((df['group1_sex'] == 'M') & (df['group2_sex'] == 'F')) |
             ((df['group1_condition'] == 'HF') & (df['group2_condition'] == 'C'))].copy()
 
-    # Drop NaNs and Infs
+    # Drop NaNs/Infs
     df = df.replace([np.inf, -np.inf], np.nan)
     df = df.dropna(subset=['Cohen_d', 'lower', 'upper'])
 
-    # If restricted: filter for significance
+    # Filter for significant if restricted
     if restricted:
         df = df[(df['p-adj'] < P_ADJ_THRESHOLD) | (df['p-adj-FDR'] < P_ADJ_FDR_THRESHOLD)].copy()
 
-    # Create comparison label
-    df['Comparison'] = df['group1'] + ' vs ' + df['group2']
+    # Choose label and grouping
+    if group_by_measurement:
+        df['Comparison'] = df['group1'] + ' vs ' + df['group2']
+        groups = df.groupby('Outcome')
+    else:
+        # Apply pretty label per row
+        df['Comparison'] = df.apply(
+            lambda row: f"{metric_tick_map.get(row['Outcome'], row['Outcome'])} ({row['group1']} vs {row['group2']})",
+            axis=1
+        )
+        groups = [('All Outcomes', df.sort_values('Outcome'))]
 
-    # Group by measurement
-    for measurement, group_df in df.groupby('Outcome'):
-        group_df = group_df.sort_values('Comparison').reset_index(drop=True)
+    # Plot one forest plot per group (or all together)
+    for label, group_df in groups:
+        group_df = group_df.reset_index(drop=True)
         y_positions = range(len(group_df))
 
-        # Determine color by effect size
-        colors = group_df['Cohen_d'].apply(lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > LARGE_EFFECT_THRESHOLD else SMALL_EFFECT_COLOUR)
-
-        # Clip long error bars
+        # Colors and error bars
+        colors = group_df['Cohen_d'].apply(
+            lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > LARGE_EFFECT_THRESHOLD else SMALL_EFFECT_COLOUR
+        )
         xerr_var = [
             (group_df['Cohen_d'] - group_df['lower']).abs(),
             (group_df['upper'] - group_df['Cohen_d']).abs()
@@ -81,27 +90,21 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         max_err = np.percentile(np.concatenate(xerr_var), 90)
         xerr_var = np.clip(xerr_var, 0, max_err)
 
-        # Start plot
+        # Start plotting
         plt.figure(figsize=(8, 0.6 * len(group_df)))
         ax = plt.gca()
-
-        # Confidence intervals
         ax.errorbar(group_df['Cohen_d'], y_positions, xerr=xerr_var, fmt='o',
                     color='black', ecolor='lightgray', capsize=4, zorder=1)
-
-        # Zero line
         ax.axvline(0, color='red', linestyle='--', linewidth=1)
-
-        # Points
         ax.scatter(group_df['Cohen_d'], y_positions, c=colors, s=50, zorder=2)
-
-        # Labels
         ax.set_yticks(y_positions)
         ax.set_yticklabels(group_df['Comparison'])
         ax.set_xlabel("Cohen's d")
-        ax.set_title(f"Effect Sizes: {measurement}")
 
-        # Significance annotations
+        pretty_label = metric_tick_map.get(label, label)
+        title = f"Effect Sizes: {pretty_label}" if group_by_measurement else "Effect sizes (Cohen's d)"
+        ax.set_title(title)
+
         for i, (x, pval, pval_fdr) in enumerate(zip(group_df['Cohen_d'], group_df['p-adj'], group_df['p-adj-FDR'])):
             sig = ''
             if pval < P_ADJ_THRESHOLD:
@@ -109,27 +112,27 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
             elif pval < P_ADJ_FDR_THRESHOLD:
                 sig = '•'
             ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
-            ax.text(x, i - P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center') # use pval or pval_fdr as needed
+            ax.text(x, i - P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center')
 
-        # Legend
         legend_elements = [
-            Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
-            Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', 
+                   markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', 
+                   markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
             Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)')
-            # ,Line2D([0], [0], marker='', color='w', label=f'• FDR < {P_ADJ_FDR_THRESHOLD}')
         ]
         ax.legend(handles=legend_elements, loc='lower right')
 
-        # Symmetric x-limits
-        max_val = np.ceil(np.abs(group_df['Cohen_d']).max() * 1.1)
+        max_val = np.ceil(np.abs(group_df['Cohen_d']).max() * 1.05)
         ax.set_xlim(-max_val, max_val)
 
-        if not restricted:
-            plt.tight_layout()
+        # Adjust layout to prevent y-tick label clipping
+        plt.subplots_adjust(left=0.35)  # Increase if labels still get cut
 
         # Save
         fname_prefix = 'forest_restricted' if restricted else 'forest_full'
-        outfile = os.path.join(output_dir, f"{fname_prefix}_{measurement.replace(' ', '_')}.{fmt}")
+        fname_suffix = label.replace(' ', '_') if group_by_measurement else 'cohensd'
+        outfile = os.path.join(output_dir, f"{fname_prefix}_{fname_suffix}.{fmt}")
         print(f"Saving: {outfile}")
         plt.savefig(outfile, dpi=dpi)
         if show:
@@ -137,98 +140,8 @@ def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=Fal
         plt.close()
 
 
-def forest_plot(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=True):
-    df = posthoc.copy()
-
-    # Split group strings into sex and condition
-    df[['group1_sex', 'group1_condition']] = df['group1'].str.split('_', expand=True)
-    df[['group2_sex', 'group2_condition']] = df['group2'].str.split('_', expand=True)
-
-    # Filter comparisons of interest
-    df = df[((df['group1_sex'] == 'M') & (df['group2_sex'] == 'F')) |
-            ((df['group1_condition'] == 'HF') & (df['group2_condition'] == 'C'))].copy()
-
-    # Apply restricted filter if needed
-    if restricted:
-        df = df[(df['p-adj'] < 0.05) | (df['p-adj-FDR'] < 0.15)].copy()
-
-    # Drop rows with any NaN or Inf in critical columns
-    df = df.replace([np.inf, -np.inf], np.nan)
-    df = df.dropna(subset=['Cohen_d', 'lower', 'upper'])
-
-    # Sort outcomes for consistent display
-    df = df.sort_values('Outcome')
-    df.reset_index(drop=True, inplace=True)
-    df['Comparison'] = df['Outcome'] + ' (' + df['group1'] + ' vs ' + df['group2'] + ')' 
-    y_positions = range(len(df))
-
-    # Determine point color by effect size
-    colors = df['Cohen_d'].apply(lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > 0.5 else SMALL_EFFECT_COLOUR)
-
-    # Clip long error bars
-    xerr_var = [
-        (df['Cohen_d'] - df['lower']).abs(),
-        (df['upper'] - df['Cohen_d']).abs()
-    ]
-    max_err = np.percentile(np.concatenate(xerr_var), 90)
-    xerr_var = np.clip(xerr_var, 0, max_err)
-
-    # Plot
-    plt.figure(figsize=(7, 0.6 * len(df)))
-    ax = plt.gca()
-
-    # Confidence intervals
-    ax.errorbar(df['Cohen_d'], y_positions, xerr=xerr_var, fmt='o', color='black',
-                ecolor='lightgray', capsize=4, zorder=1)
-
-    # Vertical line for no effect
-    ax.axvline(0, color='red', linestyle='--', linewidth=1)
-
-    # Overlay points with color coding
-    ax.scatter(df['Cohen_d'], y_positions, c=colors, s=50, zorder=2)
-
-    # Axis labels
-    ax.set_yticks(y_positions)
-    ax.set_yticklabels(df['Comparison'])
-    ax.set_xlabel("Cohen's d")
-    ax.set_title("Effect sizes (Cohen's d)")
-
-    # Annotate p-values and significance
-    for i, (x, pval, pval_fdr) in enumerate(zip(df['Cohen_d'], df['p-adj'], df['p-adj-FDR'])):
-        sig = ''
-        if pval < P_ADJ_THRESHOLD:
-            sig = '*'
-        elif pval < P_ADJ_FDR_THRESHOLD:
-            sig = '•'
-        ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
-        ax.text(x, i -  P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center')
-
-    # Legend
-    legend_elements = [
-        Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
-        Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
-        Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)')
-        # ,Line2D([0], [0], marker='', color='w', label=f'• FDR < {P_ADJ_FDR_THRESHOLD}')
-    ]
-    ax.legend(handles=legend_elements, loc='lower right')
-
-    # Symmetric x-limits
-    max_val = np.ceil(np.abs(df['Cohen_d']).max() * 1.1)
-    ax.set_xlim(-max_val, max_val)
-
-    # Tight layout
-    plt.tight_layout()
-
-    # Save plot
-    fname_prefix = 'forest_restricted' if restricted else 'forest_full'
-    outfile = os.path.join(output_dir, f'{fname_prefix}_cohensd.{fmt}')
-    print(f'Saving forest plot to {outfile}')
-    plt.savefig(outfile, dpi=dpi)
-    if show:
-        plt.show()
-    plt.close()
-
-
+def forest_plot_by_measurement(posthoc, output_dir, fmt='png', dpi=300, show=False, restricted=False):
+    forest_plot(posthoc, output_dir, fmt, dpi, show, restricted=restricted, group_by_measurement=True)
 
 def mesh_activation_plots(report_df, mesh_csv, output_dir, fmt, dpi, show):
 
@@ -298,6 +211,7 @@ def main():
         raise ValueError(f"Some metrics are not present in the data: {metrics}")
 
     forest_plot(posthoc, outdir, args.format, args.dpi, args.show)
+    forest_plot(posthoc, outdir, args.format, args.dpi, args.show, restricted=True)
     forest_plot_by_measurement(posthoc, outdir, args.format, args.dpi, args.show)
     mesh_activation_plots(df, args.mesh_corr_csv, outdir, args.format, args.dpi, args.show)
     correlation_heatmap(args.corr_matrix_csv, outdir, args.format, args.dpi, args.show)

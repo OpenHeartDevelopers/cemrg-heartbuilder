@@ -11,9 +11,46 @@ import matplotlib.pyplot as plt
 from pandas.api.types import CategoricalDtype
 
 METRICS_DICT = {
-    'original' : ['TAT_A', 'TAT_V', 'Vol_LV', 'Vol_RV', 'delta_Vol_LV', 'delta_Vol_RV'],
-    'derived'  : ['Vol_LV_RV_Ratio', 'Vol_LA_RA_Ratio'] 
-    }
+    'original' : ['TAT_A', 'TAT_V', 'Vol_LV', 'Vol_RV'],
+    'derived'  : ['norm_delta_Vol_LV', 'norm_delta_Vol_RV'] 
+}
+
+# METRICS_DICT = {
+#     'original' : ['TAT_LA', 'TAT_RA', 'TAT_A', 'TAT_LV', 'TAT_RV', 'TAT_V', 'Vol_LV', 'Vol_RV', 'delta_Vol_LV', 'delta_Vol_RV'],
+#     'derived'  : ['Vol_LV_RV_Ratio', 'Vol_LA_RA_Ratio', 'norm_delta_Vol_LV', 'norm_delta_Vol_RV'] 
+# }
+
+hf_map = {
+    'C': 'Control',
+    'W': 'HF-Wide QRS',
+    'N': 'HF-Narrow QRS'
+}
+
+tick_label_map = {
+    'F_All': 'Female (All)',
+    'M_All': 'Male (All)',
+    'F_C': 'Female Control',
+    'M_C': 'Male Control',
+    'F_HF': 'Female HF',
+    'M_HF': 'Male HF'
+}
+
+metric_tick_map = {
+    'TAT_A': 'Atrial TAT',
+    'TAT_LA': 'Left Atrium TAT',
+    'TAT_RA': 'Right Atrium TAT',
+    'TAT_LV': 'Left Ventricle TAT',
+    'TAT_RV': 'Right Ventricle TAT',
+    'TAT_V': 'Ventricular TAT',
+    'Vol_LV': 'LV Volume',
+    'Vol_RV': 'RV Volume',
+    'delta_Vol_LV': 'LV Volume Change',
+    'delta_Vol_RV': 'RV Volume Change',
+    'Vol_LV_RV_Ratio': 'LV/RV Volume Ratio',
+    'Vol_LA_RA_Ratio': 'LA/RA Volume Ratio',
+    'norm_delta_Vol_LV': 'Normalized LV Volume Change',
+    'norm_delta_Vol_RV': 'Normalized RV Volume Change'
+}
 
 def get_parser():
     parser = argparse.ArgumentParser(
@@ -27,6 +64,7 @@ def get_parser():
     parser.add_argument('--format', default='png', choices=['png','pdf','svg'], help='File format for saving figures')
     parser.add_argument('--dpi', type=int, default=300, help='DPI for saved figures')
     parser.add_argument('--show', action='store_true', help='Display plots interactively')
+
     return parser
 
 
@@ -42,19 +80,6 @@ def plot_flat_distribution(df, metrics, output_dir, palette, fmt, dpi, show):
     df = df.copy().reset_index(drop=True)
 
     # Clean/rename HF_type and Condition values
-    hf_map = {
-        'C': 'Control',
-        'W': 'HF-Wide QRS',
-        'N': 'HF-Narrow QRS'
-    }
-    tick_label_map = {
-        'F_All': 'Female (All)',
-        'M_All': 'Male (All)',
-        'F_C': 'Female Control',
-        'M_C': 'Male Control',
-        'F_HF': 'Female HF',
-        'M_HF': 'Male HF'
-    }
 
     df['HF_type'] = df['HF_type'].map(hf_map).fillna('Undefined')
     df['Sex_Condition'] = df['Sex'] + '_' + df['Condition']
@@ -75,7 +100,10 @@ def plot_flat_distribution(df, metrics, output_dir, palette, fmt, dpi, show):
     desired_order = ['F_All', 'M_All', 'F_C', 'M_C', 'F_HF', 'M_HF']
     cat_type = CategoricalDtype(categories=desired_order, ordered=True)
     df['Sex_Condition'] = df['Sex_Condition'].astype(cat_type)
-
+    
+    # Set correct ticks (removes warnings)
+    n = len(desired_order)
+    
     sns.set_style("whitegrid")
     for metric in metrics:
         plt.figure(figsize=(12, 6))
@@ -97,10 +125,12 @@ def plot_flat_distribution(df, metrics, output_dir, palette, fmt, dpi, show):
             size=4
         )
 
-        ax.set_title(f'Distribution of {metric} by Sex and Condition', fontsize=14)
+        tick_metric = metric_tick_map.get(metric, metric)
+        ax.set_title(f'Distribution of {tick_metric} by Sex and Condition', fontsize=14)
         ax.set_xlabel('Sex and Condition', fontsize=12)
-        ax.set_ylabel(metric, fontsize=12)
+        ax.set_ylabel(tick_metric, fontsize=12)
         # ax.set_xticklabels(ax.get_xticklabels())
+        ax.set_xticks(range(n)) # removes watning
         ax.set_xticklabels([tick_label_map.get(label.get_text(), label.get_text()) 
                     for label in ax.get_xticklabels()], rotation=0)
 
@@ -108,6 +138,7 @@ def plot_flat_distribution(df, metrics, output_dir, palette, fmt, dpi, show):
         plt.tight_layout()
 
         outfile = os.path.join(output_dir, f'flat_dist_{metric}.{fmt}')
+        print(f"Saving figure to {outfile}")
         plt.savefig(outfile, dpi=dpi)
         if show:
             plt.show()
@@ -151,8 +182,10 @@ def plot_distributions(df, metrics, output_dir, palette, fmt, dpi, show):
                 ax=ax, palette='deep', legend=False
             )
             ax.set_xticklabels(ax.get_xticklabels(), rotation=45)
+
+        tick_metric = metric_tick_map.get(metric, metric)
         g.figure.subplots_adjust(top=0.9)
-        g.figure.suptitle(f'Distribution of {metric} by Sex_Condition & HF_type', y=1.02)
+        g.figure.suptitle(f'Distribution of {tick_metric} by Sex_Condition & HF_type', y=1.02)
 
         outfile = os.path.join(output_dir, f'dist_{metric}.{fmt}')
         g.savefig(outfile, dpi=dpi)
