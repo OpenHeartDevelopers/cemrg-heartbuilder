@@ -23,7 +23,11 @@ SEGNAME="${2:-seg_final_smooth.inr}"
 OUTMSH_SDIR="${3:-myocardium_OUT}"
 OUTMSH=$MSH_DIR/$OUTMSH_SDIR
 
-M3D_DIR="${4:}"
+if [ $# -ge 4 ]; then
+    M3D_PATH=$4/meshtools3d
+else
+    M3D_PATH="meshtools3d"
+fi
 
 echo "SEG_DIR: $SEG_DIR"
 echo "SCRIPTS_DIR: $SCRIPTS_DIR"
@@ -38,7 +42,7 @@ python $SCRIPTS_DIR/get_meshing_parfile.py --base-dir $MSH_DIR  --filename $PARF
                                             --print 
 
 echo "===== CGAL MESHING (meshtools3d) ======"
-echo "meshtools3d folder: $M3D_DIR"
+echo "meshtools3d path: $M3D_PATH"
 export TBB_NUM_THREADS=$(nproc)
-$M3D_DIR/meshtools3d -f $MSH_DIR/$PARFILE 
+$M3D_PATH/meshtools3d -f $MSH_DIR/$PARFILE 
 
