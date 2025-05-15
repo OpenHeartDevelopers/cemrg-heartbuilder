@@ -35,9 +35,10 @@ def main(args) :
         mshtl.simplify_topology(f'{heart_folder}/myocardium', f'{heart_folder}/myocardium_clean', neigh=50, ifmt='carp_txt', ofmt='carp_txt')
         input_mesh = 'myocardium_clean'
     
-    mshtl.smooth_mesh(f'{heart_folder}/{input_mesh}', tags, 0.5, f'{heart_folder}/myocardium_smooth', ifmt='carp_txt', ofmt='carp_txt')
-    mshtl.extract_surface(f'{heart_folder}/myocardium_smooth', f'{heart_folder}/whole_surface', ofmt='vtk')
-    mshtl.extract_unreachable(f'{heart_folder}/whole_surface.surfmesh.vtk', f'{heart_folder}/whole_surface_CC', ofmt='vtk')
+    # Note: The following lines are commented out as they are not used in the current context
+    # mshtl.smooth_mesh(f'{heart_folder}/{input_mesh}', tags, 0.5, f'{heart_folder}/{input_mesh}_smooth', ifmt='carp_txt', ofmt='carp_txt')
+    # mshtl.extract_surface(f'{heart_folder}/{input_mesh}_smooth', f'{heart_folder}/whole_surface', ofmt='vtk')
+    # mshtl.extract_unreachable(f'{heart_folder}/whole_surface.surfmesh.vtk', f'{heart_folder}/whole_surface_CC', ofmt='vtk')
     
   
 if __name__ == '__main__':

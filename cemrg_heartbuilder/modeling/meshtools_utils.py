@@ -632,7 +632,7 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
     lv_pts_idx = []
     for i,e in enumerate(mesh_elem):
         if e[4] == int(tags_list_vent[0]):  
-            lv_pts_idx.extend([int(e[1]), int(e[2]), int(e[3])])
+            lv_pts_idx.extend([int(e[0]), int(e[1]), int(e[2]), int(e[3])])
     
     lv_pts_idx = np.unique(lv_pts_idx)
     lv_pts = mesh_pts[lv_pts_idx]
@@ -674,7 +674,7 @@ def meshtool_extract_surfaces_lv_rv_epi(mesh,surf_folder,input_tags):
             rv_endo = (count + 2) % 3
 
             # check distances
-            if surfs_dict[lv_endo][2] < surfs_dict[rv_endo][2]:
+            if surfs_dict[lv_endo][2] > surfs_dict[rv_endo][2]:
                 lv_endo, rv_endo = rv_endo, lv_endo
             
             logger.info(f'{epi_endo_CC[epi]} is the epicardium [{epi}]')
@@ -967,7 +967,7 @@ def renaming_myo_files(surf_folder):
 
     bcmd = BasicCommands()
     for ext in list_of_extensions:
-        src_file = os.path.join(surf_folder, f"tmp/myocardium.{ext}")
+        src_file = os.path.join(surf_folder, f"BiV/myocardium.{ext}")
         dst_file = os.path.join(surf_folder, f"BiV/BiV.{ext}")
 
         bcmd.mymv(src_file, dst_file)

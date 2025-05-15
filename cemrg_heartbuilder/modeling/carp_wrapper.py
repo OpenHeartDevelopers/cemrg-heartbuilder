@@ -55,11 +55,12 @@ class CarpWrapper(CommandRunner):
         return mshname
         
     # wraps 
-    def w_mguvc(self, model:str, input:str, output:str, np:int, tags:str, odir:str, laplace_solution=True, id=''):
+    def w_mguvc(self, model:str, input:str, output:str, np:int, tags:str, odir:str, laplace_solution=True, custom_apex=False, id=''):
         id_str = f' --ID={id}' if id else ''
 
         cmd = f'mguvc {id_str} --model-name {model} --input-model {input} --output-model {output} --np {np} --tags-file {tags} --output-dir {odir}'
         cmd += ' --laplace-solution' if laplace_solution else ''
+        cmd += ' --custom-apex' if custom_apex else ''
 
         self.run_command(cmd)
 

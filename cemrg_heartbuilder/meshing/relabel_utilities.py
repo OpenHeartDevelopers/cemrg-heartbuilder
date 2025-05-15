@@ -141,7 +141,6 @@ def relabel_mesh(args) :
       logger.info('Cleaning up...')
       bcmd.myrm(f'{mesh}_no_header.elem')
       bcmd.mymv(f'{mesh}_new.elem', f'{mesh}.elem')
-      bcmd.myrm(f'{mesh}.vtk')
 
       logger.info('Converting mesh to VTK...')
       mshtl = MeshtoolWrapper(debug=args.debug, log_dir=log_dir)
