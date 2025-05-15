@@ -44,5 +44,5 @@ python $SCRIPTS_DIR/get_meshing_parfile.py --base-dir $MSH_DIR  --filename $PARF
 echo "===== CGAL MESHING (meshtools3d) ======"
 echo "meshtools3d path: $M3D_PATH"
 export TBB_NUM_THREADS=$(nproc)
-$M3D_PATH/meshtools3d -f $MSH_DIR/$PARFILE 
+eval "$M3D_PATH -f $MSH_DIR/$PARFILE"
 
