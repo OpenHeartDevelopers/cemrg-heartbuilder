@@ -14,11 +14,11 @@ from matplotlib.lines import Line2D
 from plot_cardiac_distributions import METRICS_DICT, metric_tick_map, tick_label_map
 
 LARGE_EFFECT_COLOUR = 'green'
-LARGE_EFFECT_THRESHOLD = 0.6
+LARGE_EFFECT_THRESHOLD = 0.8
 SMALL_EFFECT_COLOUR = 'gray'
 MARKER_SIZE = 6
 P_ADJ_THRESHOLD = 0.05
-P_ADJ_FDR_THRESHOLD = 0.15
+P_ADJ_FDR_THRESHOLD = 0.050
 P_MARKER_OFFSET = 0.12
 P_VAL_STR_OFFSET = 0.25
 
@@ -107,10 +107,11 @@ def forest_plot( posthoc,  output_dir,  fmt='png',  dpi=300,  show=False,  restr
 
         for i, (x, pval, pval_fdr) in enumerate(zip(group_df['Cohen_d'], group_df['p-adj'], group_df['p-adj-FDR'])):
             sig = ''
-            if pval < P_ADJ_THRESHOLD:
-                sig = '*'
-            elif pval < P_ADJ_FDR_THRESHOLD:
+            if pval_fdr < P_ADJ_FDR_THRESHOLD:
                 sig = '•'
+            elif pval < P_ADJ_THRESHOLD:
+                sig = '*'    
+                
             ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
             ax.text(x, i - P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center')
 
@@ -119,7 +120,8 @@ def forest_plot( posthoc,  output_dir,  fmt='png',  dpi=300,  show=False,  restr
                    markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
             Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', 
                    markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
-            Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)')
+            Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)'), 
+            Line2D([0], [0], marker='', color='w', label=f'• p < {P_ADJ_FDR_THRESHOLD} (FDR corrected)')
         ]
         ax.legend(handles=legend_elements, loc='lower right')
 
