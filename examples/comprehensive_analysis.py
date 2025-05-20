@@ -78,6 +78,8 @@ def summary_table(df, derived_df):
     groups = {
         'All_M': (df['Sex']=='M'),
         'All_F': (df['Sex']=='F'),
+        'C_M': ((df['Condition']=='C') & (df['Sex']=='M')),
+        'C_F': ((df['Condition']=='C') & (df['Sex']=='F')),
         'HF_M': ((df['Condition']=='HF') & (df['Sex']=='M')),
         'HF_F': ((df['Condition']=='HF') & (df['Sex']=='F')),
         'HF-W_M': ((df['Condition']=='HF') & (df['HF_type']=='W') & (df['Sex']=='M')),
@@ -86,9 +88,10 @@ def summary_table(df, derived_df):
         'HF-N_F': ((df['Condition']=='HF') & (df['HF_type']=='N') & (df['Sex']=='F'))
     }
     summary = []
-    all_metrics = [col for col in df.columns if col.startswith(('Age', 'Vol_','delta_Vol_','TAT_'))] + list(derived_df.columns)
+    all_metrics = [col for col in df.columns if col.startswith(('Age', 'Weight', 'Vol_','delta_Vol_','TAT_'))] + list(derived_df.columns)
     for grp, mask in groups.items():
         sub = df[mask]
+        sub.nan_policy = 'omit'
         for metric in all_metrics:
             if metric in sub.columns:
                 mean = sub[metric].mean()
