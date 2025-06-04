@@ -171,7 +171,8 @@ def read_surfaces(output_folder,
 	pts = fu.read_pts(output_folder+"/"+chamber+"/"+chamber+".pts")
 	surf = fu.read_elem(output_folder+"/"+chamber+"/"+chamber+"_"+surface+".surf",
 						 el_type="Tr",
-						 tags=False)
+						 tags=False,
+						 check_format=False)
 	if chamber=="la":
 
 		surfaces_names = ["lspv","rspv","lipv","ripv","laa"]
@@ -217,7 +218,7 @@ def read_surfaces(output_folder,
 	surfaces_vtx = []
 	for i,s in enumerate(surfaces_list):
 		
-		surf_tmp = fu.read_elem(output_folder+"/"+chamber+"/"+s+".surf",el_type="Tr",tags=False)
+		surf_tmp = fu.read_elem(output_folder+"/"+chamber+"/"+s+".surf",el_type="Tr",tags=False,check_format=False)
 		tmp_vtx = fu.surf2vtx(surf_tmp)
 
 		surfaces_dct[surfaces_names[i]] = {}

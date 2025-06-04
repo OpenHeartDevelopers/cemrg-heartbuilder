@@ -3,7 +3,7 @@ import argparse
 import json 
 
 from cemrg_heartbuilder.meshing.relabel_utilities import TARGET_LABELS as tags
-from cemrg_heartbuilder.meshing.ModelCreationParameters import ETagsParameters, AtriaMapSettings, BachmannBundleSettings, DEFAULT_MESH_TAGS, DEFAULT_FASCICLES_SETTINGS
+from cemrg_heartbuilder.meshing.ModelCreationParameters import ETagsParameters, AtriaMapSettings, BachmannBundleSettings, DEFAULT_MESH_TAGS, DEFAULT_FASCICLES_SETTINGS, write_laplace_carp_par
 from cemrg_heartbuilder.common.ioutils import BasicCommands  
 
 # CONSTANTS
@@ -134,6 +134,7 @@ def main(args) :
     with open(os.path.join(parfiles_folder, 'fascicles_settings.json'), 'w') as f : 
         json.dump(DEFAULT_FASCICLES_SETTINGS, f, indent=4)
 
+    write_laplace_carp_par(os.path.join(parfiles_folder, 'carpf_laplace_endo_epi.par'))
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=main.__doc__)

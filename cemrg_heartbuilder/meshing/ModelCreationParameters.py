@@ -312,3 +312,26 @@ DEFAULT_EP_VELOCITIES = {
         "k_BB": K_BB_SHARED
     }
 }
+
+LAPLACE_FILE=[["experiment\t= 2",
+              "bidomain\t= 1"],
+              ["num_gregions\t= 1",
+               "gregion[0].g_et\t= 1",
+               "gregion[0].g_el\t= 1",
+               "gregion[0].g_en\t= 1",
+               "gregion[0].g_il\t= 1",
+               "gregion[0].g_it\t= 1",
+               "gregion[0].g_in\t= 1"],
+              ["num_stim\t= 2",
+               "stimulus[0].stimtype\t= 3",
+               "stimulus[1].duration\t= 1",
+               "stimulus[1].strength\t= 1",
+               "stimulus[1].stimtype\t= 2"]]
+
+def write_laplace_carp_par(filename):
+
+    with open(filename, 'w') as f :
+        for i in range(len(LAPLACE_FILE)):
+            for j in range(len(LAPLACE_FILE[i])):
+                f.write(LAPLACE_FILE[i][j]+"\n")
+            f.write("\n")

@@ -13,21 +13,24 @@ ROOT_DIR=$(realpath "$MY_DIR/../")
 SCRIPTS_DIR="$ROOT_DIR/cemrg_heartbuilder/modeling/scripts"
 
 INPUT_heartFolder=$1
+parfiles=$2
 
-FCH="${heart_folder}/surfaces_uvc/myocardium_bayer_60_-60"
-UACFOLDER="${heart_folder}/atrial_fibres/UAC/"
+FCH="${INPUT_heartFolder}/surfaces_uvc/myocardium_clean_bayer_60_-60"
+UACFOLDER="${INPUT_heartFolder}/atrial_fibres/UAC/"
 
 # ---------------------------------------------------------------------------------
 
 python3 $SCRIPTS_DIR/main_laplace.py --meshname ${UACFOLDER}/la/la \
                                         --endo ${UACFOLDER}/la/la_endo.surf \
                                         --epi ${UACFOLDER}/la/la_epi.surf \
-                                        --outdir ${UACFOLDER}/la/endo_epi/
+                                        --outdir ${UACFOLDER}/la/endo_epi/ \
+                                        --parfile ${parfiles}/carpf_laplace_endo_epi.par
 
 python3 $SCRIPTS_DIR/main_laplace.py --meshname ${UACFOLDER}/ra/ra \
                                         --endo ${UACFOLDER}/ra/ra_endo.surf \
                                         --epi ${UACFOLDER}/ra/ra_epi.surf \
-                                        --outdir ${UACFOLDER}/ra/endo_epi/
+                                        --outdir ${UACFOLDER}/ra/endo_epi/ \
+                                        --parfile ${parfiles}/carpf_laplace_endo_epi.par
 
 # ---------------------------------------------------------------------------------
 
@@ -76,8 +79,8 @@ echo "Mapping to four-chamber mesh..."
 CMD="cp ${UACFOLDER}/biatrial/biatrial.nod ${UACFOLDER}/biatrial/biatrial_fibres_l.nod;cp ${UACFOLDER}/biatrial/biatrial.eidx ${UACFOLDER}/biatrial/biatrial_fibres_l.eidx"
 eval $CMD
 
-CMD="meshtool insert submesh -submsh=${UACFOLDER}/biatrial/biatrial_fibres_l -msh=${FCH} -ofmt=carp_txt -outmsh=${heart_folder}/atrial_fibres/myocardium_fibres_l"
+CMD="meshtool insert submesh -submsh=${UACFOLDER}/biatrial/biatrial_fibres_l -msh=${FCH} -ofmt=carp_txt -outmsh=${INPUT_heartFolder}/atrial_fibres/myocardium_fibres_l"
 eval $CMD
 
-CMD="meshtool convert -imsh=${heart_folder}/atrial_fibres/myocardium_fibres_l -omsh=${heart_folder}/atrial_fibres/myocardium_fibres_l.vtk"
+CMD="meshtool convert -imsh=${INPUT_heartFolder}/atrial_fibres/myocardium_fibres_l -omsh=${INPUT_heartFolder}/atrial_fibres/myocardium_fibres_l.vtk"
 eval $CMD

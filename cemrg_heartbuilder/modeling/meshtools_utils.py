@@ -388,7 +388,7 @@ def export_LA_vtk_msh(output_folder,
     rpv_tr = read_elem(os.path.join(output_folder,"la/rpv.surf"),el_type="Tr",tags=False)
     lpv_tr = read_elem(os.path.join(output_folder,"la/lpv.surf"),el_type="Tr",tags=False)
     pv_planes_tr = read_elem(os.path.join(output_folder,"la/pv_planes.surf"),el_type="Tr",tags=False)
-    la_lv_tr = read_elem(os.path.join(output_folder,"la/la_lv.surf"),el_type="Tr",tags=False)
+    la_lv_tr = read_elem(os.path.join(output_folder,"la/la_lv.surf"),el_type="Tr",tags=False,check_format=False)
 
     la_endo_tr = np.concatenate((la_endo_tr,pv_planes_tr),axis=0)
     la_epi_tr = np.concatenate((la_epi_tr,la_lv_tr),axis=0)
@@ -431,7 +431,7 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
     logger.info('Mapping surfaces onto LA mesh...')
     map_wrapper(f"{output_folder}/la/la", surface_bia_list_string, f"{output_folder}/la/", mode_str='m2s')
 
-    la_tr = read_elem(os.path.join(output_folder,"la/la.surf"),el_type="Tr",tags=False)
+    la_tr = read_elem(os.path.join(output_folder,"la/la.surf"),el_type="Tr",tags=False,check_format=False)
 
     la_endo_eidx = read_nod_eidx(os.path.join(output_folder,"tmp/la_endo.eidx"))
     la_epi_eidx = read_nod_eidx(os.path.join(output_folder,"tmp/la_epi.eidx"))
@@ -461,7 +461,7 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
     logger.info('Mapping surfaces onto RA mesh...')
     map_wrapper(f"{output_folder}/ra/ra", surface_bia_list_string, f"{output_folder}/ra/", mode_str='m2s')
 
-    ra_tr = read_elem(os.path.join(output_folder,"ra/ra.surf"),el_type="Tr",tags=False)
+    ra_tr = read_elem(os.path.join(output_folder,"ra/ra.surf"),el_type="Tr",tags=False,check_format=False)
 
     ra_endo_eidx = read_nod_eidx(os.path.join(output_folder,"tmp/ra_endo.eidx"))
     ra_epi_eidx = read_nod_eidx(os.path.join(output_folder,"tmp/ra_epi.eidx"))
@@ -469,7 +469,7 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
     ra_endo_tr = ra_tr[ra_endo_eidx,:]
     ra_epi_tr = ra_tr[ra_epi_eidx,:]
 
-    ra_rv_tr = read_elem(os.path.join(output_folder, "ra/ra_rv.surf"),el_type="Tr",tags=False)
+    ra_rv_tr = read_elem(os.path.join(output_folder, "ra/ra_rv.surf"),el_type="Tr",tags=False,check_format=False)
     ra_epi_tr = np.concatenate((ra_epi_tr,ra_rv_tr),axis=0)
 
     write_surf_caroline(os.path.join(output_folder, "ra/ra_epi.surf"),ra_epi_tr)
