@@ -19,8 +19,11 @@ conda activate cemrg-heartbuilder
 ```
 > Optional, if you do not have poetry installed, then run `conda install poetry -c conda-forge` 
 
+
 Finish by running... 
 ```bash
+poetry config virtualenvs.create false --local 
+
 poetry install
 ```
 
