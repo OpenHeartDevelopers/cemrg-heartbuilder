@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: 15-model-create_surfaces_endo_landmarks.sh <INPUT_heartFolder> <parfiles>'
+    >&2 echo 'Usage: 15-model-create_surfaces_endo_landmarks.sh <INPUT_heartFolder> <parfiles> [MNAME]'
     exit 1
 fi
 
@@ -20,7 +20,8 @@ echo ${heart_name}
 
 mkdir -p ${heart_name}/atrial_fibres
 
-MESHNAME="${heart_name}/surfaces_uvc/myocardium_bayer_60_-60"
+MNAME="${3:-myocardium_clean_bayer_60_-60}"
+MESHNAME="${heart_name}/surfaces_uvc/$MNAME"
 UACFOLDER="${heart_name}/atrial_fibres/UAC/"
 
 python $SCRIPTS_DIR/main_mesh.py --meshname ${MESHNAME} \
