@@ -415,11 +415,11 @@ def prepare_vtx_for_uvc(surf_folder):
 	rvendo_nosept_surf_vtx = surf2vtx(rvendo_nosept_surf)
 	rvsept_surf_vtx = surf2vtx(rvsept_surf)
 
-	write_vtx(epi_surf,surf_folder+"/tmp/myocardium.epi.surf.vtx")
-	write_vtx(lvendo_surf,surf_folder+"/tmp/myocardium.lvendo.surf.vtx")
-	write_vtx(rvendo_surf,surf_folder+"/tmp/myocardium.rvendo.surf.vtx")
-	write_vtx(rvendo_nosept_surf,surf_folder+"/tmp/myocardium.rvendo_nosept.surf.vtx")
-	write_vtx(rvsept_surf,surf_folder+"/tmp/myocardium.rvsept.surf.vtx")
+	write_vtx(epi_surf_vtx,surf_folder+"/tmp/myocardium.epi.surf.vtx")
+	write_vtx(lvendo_surf_vtx,surf_folder+"/tmp/myocardium.lvendo.surf.vtx")
+	write_vtx(rvendo_surf_vtx,surf_folder+"/tmp/myocardium.rvendo.surf.vtx")
+	write_vtx(rvendo_nosept_surf_vtx,surf_folder+"/tmp/myocardium.rvendo_nosept.surf.vtx")
+	write_vtx(rvsept_surf_vtx,surf_folder+"/tmp/myocardium.rvsept.surf.vtx")
 
 def extract_tags(input_tags,
 				 labels):

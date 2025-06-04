@@ -17,7 +17,4 @@ CASE_DIR=$1
 
 python $SCRIPTS_DIR/get_model_creation_params.py -dir $CASE_DIR
 
-echo 
-echo "Use CemrgApp to select the points for model creation!"
-echo
 

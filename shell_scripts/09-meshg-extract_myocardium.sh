@@ -35,11 +35,10 @@ if [ $# -eq 5 ]; then
     echo "Using custom parameters"
     LABELS_JSON_FILE=$5
     python $SCRIPTS_DIR/mesh_postprocessing.py -dir $BDIR -msh $MSHNAME --replace-labels $LABELS_JSON_FILE --meshtool-path $MESHTOOLS_DIR --simplify-topology 
-    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium --replace-labels $LABELS_JSON_FILE 
-    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_smooth --replace-labels $LABELS_JSON_FILE 
+    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_clean --replace-labels $LABELS_JSON_FILE 
 
 else
     python $SCRIPTS_DIR/mesh_postprocessing.py -dir $BDIR -msh $MSHNAME --meshtool-path $MESHTOOLS_DIR --simplify-topology 
-    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium
+    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_clean
     python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_smooth
 fi

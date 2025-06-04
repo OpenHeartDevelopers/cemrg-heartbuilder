@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: 08-meshg-cgal_meshing.sh CASE_DIR [SEGNAME] [OUTMSH_SDIR]'
+    >&2 echo 'Usage: 08-meshg-cgal_meshing.sh CASE_DIR [SEGNAME] [OUTMSH_SDIR] [M3D_DIR]'
     exit 1
 fi
 
@@ -23,6 +23,12 @@ SEGNAME="${2:-seg_final_smooth.inr}"
 OUTMSH_SDIR="${3:-myocardium_OUT}"
 OUTMSH=$MSH_DIR/$OUTMSH_SDIR
 
+if [ $# -ge 4 ]; then
+    M3D_PATH=$4/meshtools3d
+else
+    M3D_PATH="meshtools3d"
+fi
+
 echo "SEG_DIR: $SEG_DIR"
 echo "SCRIPTS_DIR: $SCRIPTS_DIR"
 echo "MSH_DIR: $MSH_DIR"
@@ -36,6 +42,7 @@ python $SCRIPTS_DIR/get_meshing_parfile.py --base-dir $MSH_DIR  --filename $PARF
                                             --print 
 
 echo "===== CGAL MESHING (meshtools3d) ======"
+echo "meshtools3d path: $M3D_PATH"
 export TBB_NUM_THREADS=$(nproc)
-meshtools3d -f $MSH_DIR/$PARFILE 
+eval "$M3D_PATH -f $MSH_DIR/$PARFILE"
 

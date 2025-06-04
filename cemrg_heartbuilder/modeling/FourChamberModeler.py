@@ -159,7 +159,7 @@ class FourChamberModeler():
         output_name = self.SURF_FOLDER('BiV/uvc/laplace')
         self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
-        select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
+        # select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
 
         milog.info(" ## Calculating UVCs for the la mesh ##")
         la_etags = self.SURF_FOLDER_LA('la/etags.sh')
@@ -168,7 +168,7 @@ class FourChamberModeler():
         self.check_dir_and_ask(odir)
 
         self.bcmd.mycp(os.path.join(etags, 'etags_la.sh'), la_etags)
-        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, la_etags, odir, laplace_solution=True, id='$MESH/UVC_ek')
+        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, la_etags, odir, laplace_solution=True, custom_apex=True, id='$MESH/UVC_ek')
 
         ndata_list = ['la/uvc/la.uvc_phi.dat', 'la/uvc/la.uvc_z.dat', 'la/uvc/la.uvc_ven.dat', 'la/uvc/la.uvc_rho.dat']
         ndata_list = [self.SURF_FOLDER_LA(n) for n in ndata_list]
@@ -182,7 +182,7 @@ class FourChamberModeler():
         self.check_dir_and_ask(odir)
 
         self.bcmd.mycp(os.path.join(etags, 'etags_ra.sh'), ra_etags)
-        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, ra_etags, odir, laplace_solution=True, id='$MESH/UVC_ek')
+        self.carp_runner.w_mguvc(model_name, 'lv', 'lv', NP, ra_etags, odir, laplace_solution=True, custom_apex=True, id='$MESH/UVC_ek')
 
         ndata_list = ['ra/uvc/ra.uvc_phi.dat', 'ra/uvc/ra.uvc_z.dat', 'ra/uvc/ra.uvc_ven.dat', 'ra/uvc/ra.uvc_rho.dat']
         ndata_list = [self.SURF_FOLDER_RA(n) for n in ndata_list]

@@ -5,7 +5,7 @@ if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 12-model-extract_surfs.sh <INPUT_heartFolder> <files_folder> [meshing_path]'
     >&2 echo ''
-    >&2 echo 'meshing_path = meshing/myocardium_OUT/myocardium (default)' 
+    >&2 echo 'meshing_path = meshing/myocardium_OUT/myocardium_clean (default)' 
 fi
 
 # Get the directory of the current script
@@ -16,7 +16,7 @@ SCRIPTS_DIR="$ROOT_DIR/cemrg_heartbuilder/modeling/scripts"
 INPUT_heartFolder=$1
 input_tags="$2/tags_vent_fibres.json"
 apex_septum="$2/apex_septum_templates/"
-meshname="${3:-meshing/myocardium_OUT/myocardium}" 
+meshname="${3:-meshing/myocardium_OUT/myocardium_clean}" 
 
 echo "MESHNAME: ${meshname}"
 
