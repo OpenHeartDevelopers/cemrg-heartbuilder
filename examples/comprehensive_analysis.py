@@ -6,6 +6,7 @@ from scipy.stats import shapiro, pearsonr, spearmanr, ttest_ind, mannwhitneyu, l
 import statsmodels.formula.api as smf
 import statsmodels.api as sm
 from statsmodels.stats.multitest import multipletests
+from statsmodels.stats.multicomp import pairwise_tukeyhsd
 
 from plot_cardiac_distributions import METRICS_DICT
 
@@ -16,6 +17,9 @@ posthoc_results_file='posthoc_results.csv'
 mesh_activation_correlations_file='mesh_activation_correlations.csv'
 corr_matrix_file='correlation_matrix.csv'
 levene_test_results_file='levene_test_results.csv'
+
+classic_anova_results_file='classic_anova_results.csv'
+classic_posthoc_results_file='classic_posthoc_results.csv'
 
 def load_and_clean(csv_file, remove_excluded=False):
     df = pd.read_csv(csv_file)
@@ -156,7 +160,7 @@ def filtered_posthoc_tukey(df, outcome):
 def effect_size_cohen_d(x, y):
     nx, ny = len(x), len(y)
     dof = nx + ny - 2
-    pooled_sd = np.sqrt(((nx-1)*x.std()**2 + (ny-1)*y.std()**2) / dof)
+    pooled_sd = np.sqrt(((nx-1)*(x.std()**2) + (ny-1)*(y.std()**2)) / dof)
     return (x.mean() - y.mean()) / pooled_sd
 
 
@@ -225,6 +229,93 @@ def run_analysis(args):
     print(f'Saved to {anova_results_file}')
     pd.concat(all_post).to_csv(os.path.join(args.output_dir, posthoc_results_file), index=False)
     print(f'Saved to {posthoc_results_file}')
+
+    def create_cohen_d_per_measurement(list_of_comparisons) -> pd.DataFrame :
+        """Create a dictionary of Cohen's d values for each comparison."""
+        cohen_d_list = []
+        for g1_identifier, g2_identifier, g1, g2 in list_of_comparisons:
+            p = ttest_ind(g1.dropna(), g2.dropna(), equal_var=False).pvalue
+            d = effect_size_cohen_d(g1, g2)
+            n1, n2 = len(g1.dropna()), len(g2.dropna())
+            se_d = np.sqrt((n1 + n2)/(n1*n2) + (d*d)/(2*(n1+n2)))
+            lo, hi = norm.interval(0.95, loc=d, scale=se_d)
+
+            # hi = np.clip(hi, -2, 2)  # Ensure CI bounds are within [-1, 1]
+            # lo = np.clip(lo, -2, 2)  # Ensure CI bounds are within [-1, 1]
+
+            cohen_d_list.append({
+                'group1': g1_identifier,
+                'group2': g2_identifier,
+                'meandiff': g1.mean() - g2.mean(),
+                'p-raw': p,
+                'Cohen_d': d,
+                'n1' : n1,
+                'n2' : n2,
+                'lower': lo,
+                'upper': hi
+            })
+        
+        this_measurement_posthoc_df =pd.DataFrame(cohen_d_list)
+        this_measurement_posthoc_df['p-adj'] = multipletests(this_measurement_posthoc_df['p-raw'], method='fdr_bh')[1]
+        return this_measurement_posthoc_df
+        
+    # Classic ANOVA and post-hoc
+    classic_all_aov = []
+    classic_all_post = []
+    for outcome in outcomes:
+        aov = two_way_anova(df, outcome, args.adjust_age, args.adjust_weight)
+        aov['Outcome'] = outcome
+        classic_all_aov.append(aov)
+
+        p_int = aov.loc[aov['Effect']=='C(Sex):C(Condition)', 'PR(>F)'].values[0]
+        if p_int < 0.05: 
+            # Interaction *is* significant → do all four “simple effects”
+            #   a) HF vs C within each sex
+            #   b) M vs F within each condition
+            comps = [
+                (f"{sex}_HF", f"{sex}_C",
+                 df.loc[(df.Sex==sex)&(df.Condition=='HF'), outcome],
+                 df.loc[(df.Sex==sex)&(df.Condition=='C'),  outcome])
+                for sex in ['F','M']
+            ] + [
+                (f"M_{cond}", f"F_{cond}",
+                 df.loc[(df.Sex=='M')&(df.Condition==cond), outcome],
+                 df.loc[(df.Sex=='F')&(df.Condition==cond), outcome])
+                for cond in ['C','HF']
+            ]
+
+            # You can use plain t-tests + FDR, or do Tukey on the four cells:
+            #   cell_labels = df['Sex'] + '_' + df['Condition']
+            #   tukey = pairwise_tukeyhsd(df[outcome], cell_labels)
+            #   post = pd.DataFrame(data=tukey.summary().data[1:],
+            #                       columns=tukey.summary().data[0])
+            #   # then compute Cohen’s d for those same pairs...
+
+            # Here we’ll stick with t-tests + FDR:
+            post = create_cohen_d_per_measurement(comps)
+            
+        else : 
+            # Interaction non-sig → only two *marginal* comparisons
+            #  a) HF vs C pooling across sexes
+            #  b) M vs F pooling across conditions
+            marginal = [
+                ('HF', 'C',
+                 df.loc[df.Condition=='HF', outcome],
+                 df.loc[df.Condition=='C',  outcome]),
+                ('M',  'F',
+                 df.loc[df.Sex=='M', outcome],
+                 df.loc[df.Sex=='F',  outcome]),
+            ]
+            post = create_cohen_d_per_measurement(marginal)
+
+        post['Outcome'] = outcome
+        classic_all_post.append(post)
+    
+    # Save classic results
+    pd.concat(classic_all_aov).to_csv(os.path.join(args.output_dir, classic_anova_results_file), index=False)
+    print(f'Saved to {classic_anova_results_file}')
+    pd.concat(classic_all_post).to_csv(os.path.join(args.output_dir, classic_posthoc_results_file), index=False)
+    print(f'Saved to {classic_posthoc_results_file}')
 
     # Correlations (mesh size vs activation)
     corr = []

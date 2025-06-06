@@ -16,10 +16,10 @@ SCRIPTS_DIR="$ROOT_DIR/cemrg_heartbuilder/modeling/scripts"
 INPUT_heartFolder=$1
 mesh_path="${INPUT_heartFolder}/surfaces_uvc/BiV/"
 four_chamber_path="${INPUT_heartFolder}/surfaces_uvc/"
-four_chamber_name="myocardium"
+four_chamber_name="myocardium_clean"
 
 carp_root=$2
-mesh_input=${3:=-meshing/myocardium_OUT/myocardium}
+mesh_input=${3:=-meshing/myocardium_OUT/myocardium_clean}
 CARP_FOLDER="${carp_root}/bin/"
 alphaENDO=60	
 alphaEPI=-60

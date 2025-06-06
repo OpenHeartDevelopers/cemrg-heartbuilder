@@ -22,13 +22,20 @@ def main(args):
 	logger.info('Running endo-epi Laplace on '+args.meshname+'...')
 
 	logger.info('Converting surfaces to vtx files...')
-	endo_surf = read_elem(endo,el_type='Tr',tags=False)
+	endo_surf = read_elem(endo,el_type='Tr',tags=False, check_format=False)
 	endo_vtx = surf2vtx(endo_surf)
 	write_vtx(endo+".vtx",endo_vtx,init_row=2)	
 
-	epi_surf = read_elem(epi,el_type='Tr',tags=False)
+	# pts = np.loadtxt(meshname+".pts",skiprows=1)
+	# pts_endo = pts[endo_vtx]
+	# np.savetxt(endo+".pts",pts_endo,fmt="%g",delimiter=" ")
+
+	epi_surf = read_elem(epi,el_type='Tr',tags=False, check_format=False)
 	epi_vtx = surf2vtx(epi_surf)
 	write_vtx(epi+".vtx",epi_vtx,init_row=2)	
+
+	# pts_epi = pts[epi_vtx]
+	# np.savetxt(epi+".pts",pts_epi,fmt="%g",delimiter=" ")
 
 	logger.info('Running Laplace solution endo to epi...')
 

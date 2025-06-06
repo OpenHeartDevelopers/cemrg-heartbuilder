@@ -40,5 +40,4 @@ if [ $# -eq 5 ]; then
 else
     python $SCRIPTS_DIR/mesh_postprocessing.py -dir $BDIR -msh $MSHNAME --meshtool-path $MESHTOOLS_DIR --simplify-topology 
     python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_clean
-    python $SCRIPTS_DIR/relabel_mesh.py -dir $BDIR -msh myocardium_smooth
 fi

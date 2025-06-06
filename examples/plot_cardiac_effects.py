@@ -10,9 +10,11 @@ import numpy as np
 import seaborn as sns
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
+from scipy.stats import norm
 
 from plot_cardiac_distributions import METRICS_DICT, metric_tick_map, tick_label_map
 
+LARGEST_EFFECT_COLOUR = 'red'
 LARGE_EFFECT_COLOUR = 'green'
 LARGE_EFFECT_THRESHOLD = 0.8
 SMALL_EFFECT_COLOUR = 'gray'
@@ -80,9 +82,15 @@ def forest_plot( posthoc,  output_dir,  fmt='png',  dpi=300,  show=False,  restr
         y_positions = range(len(group_df))
 
         # Colors and error bars
-        colors = group_df['Cohen_d'].apply(
-            lambda x: LARGE_EFFECT_COLOUR if np.abs(x) > LARGE_EFFECT_THRESHOLD else SMALL_EFFECT_COLOUR
-        )
+        def get_effect_colour(x):
+            if np.abs(x) > 1.2:
+                return LARGEST_EFFECT_COLOUR
+            elif np.abs(x) > LARGE_EFFECT_THRESHOLD:
+                return LARGE_EFFECT_COLOUR
+            else:
+                return SMALL_EFFECT_COLOUR
+
+        colors = group_df['Cohen_d'].apply(get_effect_colour)
         xerr_var = [
             (group_df['Cohen_d'] - group_df['lower']).abs(),
             (group_df['upper'] - group_df['Cohen_d']).abs()
@@ -125,7 +133,7 @@ def forest_plot( posthoc,  output_dir,  fmt='png',  dpi=300,  show=False,  restr
         ]
         ax.legend(handles=legend_elements, loc='lower right')
 
-        max_val = np.ceil(np.abs(group_df['Cohen_d']).max() * 1.05)
+        max_val = np.ceil(np.abs(group_df['Cohen_d']).max() * 10.05)
         ax.set_xlim(-max_val, max_val)
 
         # Adjust layout to prevent y-tick label clipping
@@ -191,6 +199,106 @@ def correlation_heatmap(corr_csv, output_dir, fmt='png', dpi=300, show=False):
     
     plt.close()
 
+def forest_plot_from_csv(csv_path,
+                         output_dir,
+                         fmt='png',
+                         dpi=300,
+                         show=False,
+                         restricted=False,
+                         group_by_measurement=False):
+    # 1) Load
+    df = pd.read_csv(csv_path)
+
+    # 2) Identify only the contrasts we want
+    #    – Sex:     group1/group2 both in {M, F}
+    #    – Condition: both in {HF, C}
+    is_sex = df['group1'].isin(['M','F', 'M_HF', 'M_C', 'F_HF', 'F_C']) & df['group2'].isin(['M','F', 'M_HF', 'M_C', 'F_HF', 'F_C'])
+    is_cond= df['group1'].isin(['HF','C', 'M_HF', 'M_C', 'F_HF', 'F_C']) & df['group2'].isin(['HF','C', 'M_HF', 'M_C', 'F_HF', 'F_C'])
+    df = df[ is_sex | is_cond ].copy()
+
+    # 3) Drop any NaN or Inf in d
+    df = df.replace([np.inf, -np.inf], np.nan)
+    df = df.dropna(subset=['Cohen_d'])
+
+    # 5) Filter significant if requested
+    if restricted:
+        df = df[(df['p-raw'] < P_ADJ_THRESHOLD) | (df['p-adj'] < P_ADJ_FDR_THRESHOLD)]
+
+    # 6) Build the labels & grouping
+    if group_by_measurement:
+        df['Comparison'] = df['group1'] + ' vs ' + df['group2']
+        groups = df.groupby('Outcome')
+    else:
+        df['Comparison'] = df['Outcome'] + ': ' + df['group1'] + ' vs ' + df['group2']
+        groups = [('All Outcomes', df.sort_values('Outcome'))]
+
+    # 7) Plot each panel
+    for label, grp in groups:
+        grp = grp.reset_index(drop=True)
+        ys  = np.arange(len(grp))
+
+        # classify effect‐size colouring
+        colors = grp['Cohen_d'].abs().apply(
+            lambda d: LARGE_EFFECT_COLOUR if np.abs(d) > LARGE_EFFECT_THRESHOLD else SMALL_EFFECT_COLOUR
+        )
+
+        # compute symmetric error bars
+        err = [
+            (grp['Cohen_d'] - grp['lower']).abs(), 
+            (grp['upper'] - grp['Cohen_d']).abs()
+        ]
+
+        max_err = np.percentile(np.concatenate(err), 90)
+        err = np.clip(err, 0, max_err)
+
+        plt.figure(figsize=(8, 0.6 * len(grp)))
+        ax = plt.gca()
+        
+        ax.errorbar(grp['Cohen_d'], ys, xerr=err, fmt='o', color='black', ecolor='lightgray', capsize=4, zorder=1)
+        ax.axvline(0, color='red', linestyle='--')
+        ax.scatter(grp['Cohen_d'], ys, c=colors, s=50, zorder=2)
+
+        ax.set_yticks(ys)
+        ax.set_yticklabels(grp['Comparison'], fontsize=9)
+        ax.set_xlabel("Cohen's d")
+        ax.set_title(f"Effect sizes ({label})" if group_by_measurement 
+                     else "Effect sizes (Cohen's d)")
+
+        # annotate p‐values & significance markers
+        for i, (x, pval, pval_fdr) in enumerate(zip(grp['Cohen_d'], grp['p-raw'], grp['p-adj'])):
+            sig = ''
+            if pval_fdr < P_ADJ_FDR_THRESHOLD:
+                sig = '•'
+            elif pval < P_ADJ_THRESHOLD:
+                sig = '*'    
+                
+            ax.text(x, i + P_MARKER_OFFSET, sig, fontsize=10, ha='center')
+            ax.text(x, i - P_VAL_STR_OFFSET, f"p={pval:.3f}", fontsize=8, ha='center')
+
+        # legend
+        legend_elements = [
+            Line2D([0], [0], marker='o', color='w', label=f'|d| > {LARGE_EFFECT_THRESHOLD}', 
+                   markerfacecolor=LARGE_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='o', color='w', label=f'|d| ≤ {LARGE_EFFECT_THRESHOLD}', 
+                   markerfacecolor=SMALL_EFFECT_COLOUR, markersize=MARKER_SIZE),
+            Line2D([0], [0], marker='', color='w', label=f'* p < {P_ADJ_THRESHOLD} (uncorrected)'), 
+            Line2D([0], [0], marker='', color='w', label=f'• p < {P_ADJ_FDR_THRESHOLD} (FDR corrected)')
+        ]
+        ax.legend(handles=legend_elements, loc='lower right')
+
+        # tighten & save
+        maxd = np.ceil(grp['Cohen_d'].abs().max()*1.05)
+        ax.set_xlim(-maxd, maxd)
+        plt.subplots_adjust(left=0.35)
+
+        out_fn = f"CLASSIC_{'restricted_' if restricted else ''}forest_{label.replace(' ','_')}.{fmt}"
+        out_path = os.path.join(output_dir, out_fn)
+        print("Saving", out_path)
+        plt.savefig(out_path, dpi=dpi)
+        if show: 
+            plt.show()
+        plt.close()
+
 def main():
     args = get_parser().parse_args()
     posthoc = pd.read_csv(args.posthoc_csv)
@@ -215,6 +323,12 @@ def main():
     forest_plot(posthoc, outdir, args.format, args.dpi, args.show)
     forest_plot(posthoc, outdir, args.format, args.dpi, args.show, restricted=True)
     forest_plot_by_measurement(posthoc, outdir, args.format, args.dpi, args.show)
+
+    csv_path = os.path.join(outdir, 'classic_posthoc_results.csv')
+    if os.path.exists(csv_path):
+        forest_plot_from_csv(csv_path, outdir, args.format, args.dpi, args.show, restricted=False)
+        forest_plot_from_csv(csv_path, outdir, args.format, args.dpi, args.show, restricted=True)
+
     mesh_activation_plots(df, args.mesh_corr_csv, outdir, args.format, args.dpi, args.show)
     correlation_heatmap(args.corr_matrix_csv, outdir, args.format, args.dpi, args.show)
 
