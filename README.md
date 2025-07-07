@@ -34,3 +34,5 @@ pip install -r requirements.txt
 
 ## Quick Guide
 Run the different numbered scripts in the `shell_scripts` folder. 
+
+:)
