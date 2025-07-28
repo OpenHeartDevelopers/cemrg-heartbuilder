@@ -277,7 +277,7 @@ def create_myocardium_refact(input_arguments) :
     fcp.is_mri = input_arguments.is_mri
     fcp.swap_axes = True
     fcp.debug = input_arguments.debug
-    fcp.ref_image_mri = fcp.load_image_array('seg_s2a.nrrd') if fcp.is_mri else None
+    fcp.ref_image_mri = fcp.load_image_as_sitk('seg_s2a.nrrd') if fcp.is_mri else None
 
     # fcp.CONSTANTS.load_vein_cutoff(inputs)
     C=fcp.CONSTANTS

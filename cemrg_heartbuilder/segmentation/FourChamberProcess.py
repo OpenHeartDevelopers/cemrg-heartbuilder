@@ -149,6 +149,10 @@ class FourChamberProcess:
         ima = ImageAnalysis(path2points=self.path2points, debug=self.debug)
         return ima.load_image_array(self.DIR(filename))
     
+    def load_image_as_sitk(self, filename:str) -> sitk.Image:
+        ima = ImageAnalysis(path2points=self.path2points, debug=self.debug)
+        return ima.load_sitk_image(self.DIR(filename))
+    
     def load_from_tmp(self, filename:str) -> np.array:
         ima = ImageAnalysis(path2points=self.path2points, debug=self.debug)
         return ima.load_image_array(self.TMP(filename))

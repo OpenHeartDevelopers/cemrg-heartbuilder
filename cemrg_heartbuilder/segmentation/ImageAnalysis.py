@@ -606,7 +606,10 @@ class ImageAnalysis:
         
         img = self.array2itk(img_array, origin, spacing)
 
+        print(f'{type(img)=}\n{type(ref_image)=}')
+
         if ref_image is not None: # save the image keeping header 
+            self.logger.info(f"[MRI] Saving image {filename} keeping header from reference image.")
             self.save_itk_keeping_header(img_obj=img, reference_img_obj=ref_image, filename=filename) 
         else: 
             sitk.WriteImage(img, filename)
@@ -638,7 +641,7 @@ class ImageAnalysis:
         if isinstance(obj, str):
             img = self.load_sitk_image(obj)
         elif isinstance(obj, np.ndarray):
-            img = sitk.GetArrayFromImage(obj)
+            img = sitk.GetImageFromArray(obj, isVector=False)
         elif isinstance(obj, sitk.Image):
             img = obj
         else:
