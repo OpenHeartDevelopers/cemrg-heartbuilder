@@ -3,7 +3,12 @@ import random
 import string
 import sys
 import argparse 
+import nrrd
+import numpy as np
+from pathlib import Path
+import SimpleITK as sitk
 
+from cemrg_heartbuilder.segmentation.ImageAnalysis import ImageAnalysis
 from cemrg_heartbuilder.segmentation.parameters import Parameters
 from cemrg_heartbuilder.common.CommandRunner import CommandRunner
 from cemrg_heartbuilder.common.config import configure_logging
@@ -39,7 +44,64 @@ def check_file_exists(file_path):
     else :
         print(f"File {file_path} found")
 
+
+def preprocess_mri_for_segmentation(input_path=None):
+    """
+    Function to preprocess MRI data for segmentation. In MRI images, segmsmooth required the segmentation 
+    to have the canonical orientation.
+    """
+
+    logger.info(f"Reading: {input_path}")
+    data, header_original = nrrd.read(input_path)
+
+    logger.info("Fixing header...")
+
+    header = header_original.copy()
+    dirs = np.asarray(header['space directions'], dtype=float)
+    
+    spacings = np.linalg.norm(dirs, axis=1)
+    if np.any(spacings <= 0):
+        raise ValueError("Invalid space directions in header: spacings must be positive.")
+
+    aligned_dirs = np.diag(spacings)
+    header['space directions'] = aligned_dirs
+
+    origin = header['space origin']
+    header["srow_x"] = f"{aligned_dirs[0,0]:.6f} 0.000000 0.000000 {origin[0]:.6f}"
+    header["srow_y"] = f"0.000000 {aligned_dirs[1,1]:.6f} 0.000000 {origin[1]:.6f}"
+    header["srow_z"] = f"0.000000 0.000000 {aligned_dirs[2,2]:.6f} {origin[2]:.6f}"
+
+    input_path = Path(input_path).expanduser()
+    output_path_fixed = input_path.with_name(input_path.stem + "_fixed.nrrd")
+    nrrd.write(str(output_path_fixed), data, header)
+
+    return output_path_fixed
+
+def realign_smooth_segmentation(path_to_align, aligned_segmentation, output_path_aligned):
+    """
+    Realign the smoothed segmentation to the original aligned segmentation.
+    This is necessary because segsmooth may change the orientation of the segmentation.
+    """
+    logger.info(f"Aligning smoothed segmentation {path_to_align} to {aligned_segmentation}")
+
+    if not os.path.exists(aligned_segmentation):
+        raise FileNotFoundError(f"Aligned segmentation file {aligned_segmentation} does not exist.")
+
+    # Load both images
+    img_to_reorient = sitk.ReadImage(path_to_align)
+    reference_img = sitk.ReadImage(aligned_segmentation)
+
+    # Replace the direction of the image
+    img_to_reorient.SetDirection(reference_img.GetDirection())
+
+    # Save the reoriented image
+    sitk.WriteImage(img_to_reorient, output_path_aligned)
+
 def main(args) :
+
+    if args.is_mri and args.aligned_segmentation is None:
+        raise ValueError("--aligned-segmentation is required when --is-mri is specified.")
+
     base_dir = args.directory
     inputname = os.path.basename(args.input)
     outputname = os.path.basename(args.output)
@@ -69,8 +131,19 @@ def main(args) :
         cmd = os.path.join(args.segtools_dir, 'segsmooth')
         check_file_exists(cmd)
 
+        if args.is_mri:
+            input_path = preprocess_mri_for_segmentation(input_path)
+            logger.info(f"Preprocessed MRI segmentation saved to: {input_path}")
+            output_path_original = output_path
+            output_path = output_path.replace('.nrrd', '_mri.nrrd')
+
         cmd = f"{cmd} -l {tags} --fuzz-factor {fuzz} -r {resolution} --padding {padding} --voxel-units {input_path} {output_path}"
         runner.run_command(cmd, [output_path])
+
+        if args.is_mri:
+            realign_smooth_segmentation(path_to_align=output_path,
+                                        aligned_segmentation=args.aligned_segmentation,
+                                        output_path_aligned=output_path_original)
 
     if args.convert_to_inr:
         cmd = os.path.join(args.segtools_dir, 'segconvert')
@@ -99,6 +172,8 @@ if __name__ == '__main__':
     optional_parameters_group.add_argument('-resolution', '--resolution', type=float, nargs='+', default=DEFAULT_RESOLUTION, help='Resolution of the segmentation')
     optional_parameters_group.add_argument('-fuzz', '--fuzz', type=float, nargs=1, default=DEFAULT_FUZZ, help='Fuzz factor')
     optional_parameters_group.add_argument('-padding', '--padding', type=int, nargs='+', default=DEFAULT_PADDING, help='Padding')
+    optional_parameters_group.add_argument("--is-mri", "-mri", action="store_true", help="If the input is MRI")
+    optional_parameters_group.add_argument("--aligned-segmentation", "-aligned-seg", type=str, required=False, default=None, help="Path to a segmentation file to align with the image")
     
     args = parser.parse_args()
 
