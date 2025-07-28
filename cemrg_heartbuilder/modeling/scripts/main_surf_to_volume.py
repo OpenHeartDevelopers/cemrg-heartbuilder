@@ -67,6 +67,19 @@ def main(args):
 	mshtl = MeshtoolWrapper()
 	mshtl.set_log_dir(os.path.join(os.path.dirname(args.outmeshname), 'logs'))
 	mshtl.convert(f'{args.outmeshname}_sheet', f'{args.outmeshname}_sheet', '', 'vtk')
+      
+
+	### Now we correct the fibre orientation for the atrium
+	#----------------------------------------------------------------------------------
+
+	logger.info("## Correcting fibre orientation ##")
+	correct_fibres(args.outmeshname)
+
+	logger.info("## Substituted with new fibres ##")
+	bcmd.mycp(args.outmeshname + "_corrected.lon", args.outmeshname + ".lon")
+
+	logger.info("## Converting for visualisation with Paraview ##")
+	mshtl.convert(args.outmeshname, args.outmeshname + "_fibres_corrected", '', 'vtk')
 
 if __name__ == '__main__':
 
