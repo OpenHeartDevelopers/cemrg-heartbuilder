@@ -23,6 +23,7 @@ if __name__ == '__main__':
     file_group = parser.add_argument_group('file_group', 'File names')
     file_group.add_argument("--origin-spacing-json", "-origin-spacing", type=str, required=False, default="", help="Name of the json file containing the origin and spacing")	#
     file_group.add_argument("--seg-name", "-seg-name", type=str, default="seg_corrected.nrrd")
+    file_group.add_argument("--is-mri", "-mri", action="store_true", help="If the input is MRI")
     
     labels_group = parser.add_argument_group('labels_group', 'Labels that can be modified')
     labels_group.add_argument("--labels-file", "-labels-file", type=str, required=False, default=None, help="Name of the json file containing custom labels")

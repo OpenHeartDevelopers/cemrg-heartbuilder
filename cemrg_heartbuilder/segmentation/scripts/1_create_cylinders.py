@@ -17,6 +17,7 @@ def get_parser() :
     processing_group.add_argument("--PArt", "-part", action='store_true', help="Create PA cylinder")
     
     optional_group = parser.add_argument_group('Optional arguments')
+    optional_group.add_argument("--is-mri", "-mri", action="store_true", help="If the input is MRI")
     optional_group.add_argument("--seg-name", "-seg-name", type=str, default="seg_corrected.nrrd")
     optional_group.add_argument("--physical-points", "-physical-points", action='store_true', help="Points file is in physical coordinates")
     optional_group.add_argument("--mm", "-mm", action='store_true', help="Calculate cylinder with mm units") 

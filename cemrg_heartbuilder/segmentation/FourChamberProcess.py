@@ -300,7 +300,8 @@ class FourChamberProcess:
 
         self.logger.info("Saving...")
         # seg_array_cylinder = np.swapaxes(seg_array_cylinder, 0, 2)
-        ima.save_itk(seg_array_cylinder, origin, spacing, plane_name, self.swap_axes)
+        # self.save_image_array(seg_array_cylinder, f"{plane_name}.nrrd")
+        ima.save_itk(seg_array_cylinder, origin, spacing, plane_name)
 
     def cylinder_in_mm(self, segname, points, plane_name, slicer_radius_mm, slicer_height_mm):
         self.logger.info(f"Generating cylinder: {plane_name}")

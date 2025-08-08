@@ -26,6 +26,7 @@ def get_input_arguments(input_arguments, saving_parameter_files=True) :
 
     fourch_object = inputs.get_fourch_object()
     fourch_object.save_seg_steps = getattr(input_arguments, 'debug', False)
+    fourch_object.is_mri = getattr(input_arguments, 'is_mri', False)
 
     return inputs, fourch_object
 
@@ -198,6 +199,7 @@ def create_cylinders_general(input_arguments) :
         return
     
     inputs, fcp = get_input_arguments(input_arguments, saving_parameter_files=False)
+    fcp.ref_image_mri = fcp.load_image_as_sitk('seg_corrected.nrrd') if fcp.is_mri else None
     points_data = inputs.get_points_data()
 
     segmentation_name = input_arguments.seg_name
@@ -242,7 +244,8 @@ def create_svc_ivc(input_arguments) :
         msg = f"Could not find {segmentation_name} file and conversion to .nii failed."
         logger.error(msg)
         raise FileNotFoundError(msg)
-
+    
+    fcp.ref_image_mri = fcp.load_image_as_sitk('seg_corrected.nrrd') if fcp.is_mri else None
     fcp.create_and_save_svc_ivc(segmentation_name, "SVC.nrrd", "IVC.nrrd", output_segname)
 
 def cut_vessels(input_arguments) :
@@ -277,7 +280,7 @@ def create_myocardium_refact(input_arguments) :
     fcp.is_mri = input_arguments.is_mri
     fcp.swap_axes = True
     fcp.debug = input_arguments.debug
-    fcp.ref_image_mri = fcp.load_image_as_sitk('seg_s2a.nrrd') if fcp.is_mri else None
+    fcp.ref_image_mri = fcp.load_image_as_sitk('seg_corrected.nrrd') if fcp.is_mri else None
 
     # fcp.CONSTANTS.load_vein_cutoff(inputs)
     C=fcp.CONSTANTS
