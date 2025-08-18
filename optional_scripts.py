@@ -1,6 +1,6 @@
 import argparse 
 
-from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry, world_to_index
+from cemrg_heartbuilder.segmentation.scripts import relabel_segmentation, extract_geometry, world_to_index, mri_convert_space_to
 from cemrg_heartbuilder.meshing.scripts import simple_relabel_mesh
 from cemrg_heartbuilder.modeling.scripts import manual_mapping_from_indices
 from cemrg_heartbuilder.common.scripts import export
@@ -31,6 +31,7 @@ if __name__ == "__main__":
     subparsers.add_parser('relabel', parents=[relabel_segmentation.get_parser()], add_help=False, description=relabel_segmentation.get_parser().description)
     subparsers.add_parser('geometry', parents=[extract_geometry.get_parser()], add_help=False, description=extract_geometry.get_parser().description)
     subparsers.add_parser('world_to_index', parents=[world_to_index.get_parser()], add_help=False, description=world_to_index.get_parser().description)
+    subparsers.add_parser('mri_convert_space_to', parents=[mri_convert_space_to.get_parser()], add_help=False, description=mri_convert_space_to.get_parser().description)
     subparsers.add_parser('simple_relabel_mesh', parents=[simple_relabel_mesh.get_parser()], add_help=False, description=simple_relabel_mesh.get_parser().description)
     subparsers.add_parser('manual_mapping', parents=[manual_mapping_from_indices.get_parser()], add_help=False, description=manual_mapping_from_indices.get_parser().description)
     subparsers.add_parser('export', parents=[export.get_parser()], add_help=False, description=export.get_parser().description)
