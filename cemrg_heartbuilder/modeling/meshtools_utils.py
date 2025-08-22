@@ -1023,6 +1023,8 @@ def meshtool_extract_peri(mesh,presimFolder,input_tags):
     peri_name = os.path.join(presimFolder, 'peri_surface')
 
     mshtl.extract_surface(mesh, peri_name, ofmt='vtk', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
+    # mshtl.extract_surface(mesh, peri_name, ofmt='carp_txt', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
+    mshtl.convert(peri_name, peri_name, ifmt='vtk', ofmt='carp_txt') 
     mshtl.extract_unreachable(f"{peri_name}.surfmesh", f"{peri_name}_CC", ofmt='vtk', ifmt='carp_txt')
 
     tmp_files = os.listdir(presimFolder)
