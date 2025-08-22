@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
+poetry.toml
 
 # Environment-specific files
 .env
