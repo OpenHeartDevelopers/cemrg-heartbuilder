@@ -17,6 +17,7 @@ def dilate_label(label_mask):
 def find_contact_central_point(label_mask, other_label_mask):
     dilated_label_mask = dilate_label(label_mask)
     contact_points = np.argwhere(np.logical_and(dilated_label_mask, other_label_mask))
+
     if contact_points.size == 0:
         raise ValueError("No contact points found between the labels")
     return np.mean(contact_points, axis=0)

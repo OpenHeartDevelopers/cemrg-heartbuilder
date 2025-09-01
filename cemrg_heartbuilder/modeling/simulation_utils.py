@@ -331,7 +331,7 @@ def motion_atria_BC(atrial_mesh_path: str, atrial_uvc_path: str, chamber: str, m
 		elif end_interp_aorta_side < phi < begin_interp_not_aorta:
 			map_phi[ix] = 0.0
 		elif begin_interp_aorta_side <= phi <= end_interp_aorta_side:
-			map_phi[ix] = n_interp(phi, begin_interp_aorta_side, end_interp_aorta_side, (0.0 - 1.0), -1.0)
+			map_phi[ix] = n_interp(phi, begin_interp_aorta_side, end_interp_aorta_side, (0.0 - 1.0), +1.0)
 		elif begin_interp_not_aorta <= phi <= end_interp_not_aorta:
 			map_phi[ix] = n_interp(phi, begin_interp_not_aorta, end_interp_not_aorta, (1.0 - 0.0), 0.0)
 

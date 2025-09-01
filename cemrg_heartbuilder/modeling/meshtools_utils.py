@@ -1023,9 +1023,7 @@ def meshtool_extract_peri(mesh,presimFolder,input_tags):
     peri_name = os.path.join(presimFolder, 'peri_surface')
 
     mshtl.extract_surface(mesh, peri_name, ofmt='vtk', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
-    # mshtl.extract_surface(mesh, peri_name, ofmt='carp_txt', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
-    mshtl.convert(peri_name, peri_name, ifmt='vtk', ofmt='carp_txt') 
-    mshtl.extract_unreachable(f"{peri_name}.surfmesh", f"{peri_name}_CC", ofmt='vtk', ifmt='carp_txt')
+    mshtl.extract_unreachable(f"{peri_name}.surfmesh", f"{peri_name}_CC", ofmt='carp_txt', ifmt='vtk')
 
     tmp_files = os.listdir(presimFolder)
     peri_surface_CC = []
@@ -1138,6 +1136,18 @@ def meshtool_extract_epi_endo_surfs(mesh,presimFolder,input_tags):
                                  f"{opath}/{name}")
         mshu.surf2vtk(mesh, f"{opath}/{name}.surf", f"{opath}/{name}.surf.vtk")
 
+def intersect_surfaces(surf1,
+                       surf2):
+
+    surf1_view = surf1.view([('',surf1.dtype)]*surf1.shape[1])
+    surf2_view = surf2.view([('',surf2.dtype)]*surf2.shape[1])
+
+    common_view = np.intersect1d(surf1_view,surf2_view)
+
+    common = np.array([list(row) for row in common_view])
+
+    return common
+
 def meshtool_extract_rings(mesh,presimFolder,input_tags):
     logger.info("Extracting the RSPV ring and RIPV ring for use as boundary conditions...")
 
@@ -1154,7 +1164,14 @@ def meshtool_extract_rings(mesh,presimFolder,input_tags):
     outfolder = os.path.join(presimFolder, 'surfaces_simulation', 'surfaces_rings')
     mshtl = MeshtoolWrapper()
     mshtl.set_log_dir(os.path.join(presimFolder, 'logs'))
-    mshtl.extract_surface(mesh, os.path.join(outfolder, 'RPVs'), ofmt='vtk', op_tag_base=f"{tags_list_rpv_rings_string}-{tags_list_other_string}")
+    mshtl.extract_surface(mesh, os.path.join(outfolder, 'RPVs_tmp'), ofmt='vtk', op_tag_base=f"{tags_list_rpv_rings_string}-{tags_list_other_string}")
+
+    epicardium = read_elem(f"{presimFolder}/surfaces_simulation/epicardium.surf",el_type="Tr",tags=False,check_format=False)
+    RPVs_tmp = read_elem(f"{outfolder}/RPVs_tmp.surf",el_type="Tr",tags=False,check_format=False)
+    RPVs_surf = intersect_surfaces(RPVs_tmp,
+                                   epicardium)
+    write_surf_caroline(f"{outfolder}/RPVs.surf",RPVs_surf)
+    mshu.surf2vtk(mesh,f"{outfolder}/RPVs.surf",f"{outfolder}/RPVs.vtk")
 
     logger.info("Extracting the SVC ring for use as a boundary condition...")
     tags_list_svc_ring_string = get_tags_from_setup(input_tags,["SVC_ring"])
@@ -1167,7 +1184,13 @@ def meshtool_extract_rings(mesh,presimFolder,input_tags):
                                                "LSPV_ring","LIPV_ring","RSPV_ring","RIPV_ring", 
                                                "FEC","BB","AV_plane"])
     
-    mshtl.extract_surface(mesh, os.path.join(outfolder, 'SVC'), ofmt='vtk', op_tag_base=f"{tags_list_svc_ring_string}-{tags_list_other_string}")
+    mshtl.extract_surface(mesh, os.path.join(outfolder, 'SVC_tmp'), ofmt='vtk', op_tag_base=f"{tags_list_svc_ring_string}-{tags_list_other_string}")
+
+    SVC_tmp = read_elem(f"{outfolder}/SVC_tmp.surf",el_type="Tr",tags=False,check_format=False)
+    SVC_surf = intersect_surfaces(SVC_tmp,
+                                  epicardium)    
+    write_surf_caroline(f"{outfolder}/SVC.surf",SVC_surf)
+    mshu.surf2vtk(mesh,f"{outfolder}/SVC.surf",f"{outfolder}/SVC.vtk")
 
     logger.info("Converting necessary surfs to vtx files...")
     rpvs_surface = np.loadtxt(f"{presimFolder}/surfaces_simulation/surfaces_rings/RPVs.surf",dtype=int,skiprows=1,usecols=[1,2,3])

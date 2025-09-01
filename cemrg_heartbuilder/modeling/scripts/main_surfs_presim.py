@@ -60,7 +60,6 @@ def main(args):
 	logger.info("Setting up the pericardium scale...")
 	set_pericardium(mesh,presimFolder,heartFolder)
 
-
 	logger.info("Setting up the pericardium for the atria...")
 	la_mesh=os.path.join(heartFolder,"surfaces_uvc_LA/la")
 	motion_atria_BC(la_mesh,os.path.join(la_mesh, 'uvc'),"la",map_settings)

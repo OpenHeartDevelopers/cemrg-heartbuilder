@@ -268,7 +268,10 @@ DEFAULT_FASCICLES_SETTINGS = {
 		"radius": 2000.0,
 		"radius_phi": 0.05,
 		"radius_rho": 0.05
-	}
+	},
+    "SAN" :{
+        "radius": 2000.0
+    }
 }
 
 ## EP SIMS
