@@ -639,9 +639,9 @@ def separate_FEC_lvrv(elem_file,
 	new_tags = copy.deepcopy(fec_tags)
 	for eidx in fec_eidx:
 		intersection_rv = np.intersect1d(elem[eidx,0:-1],rv_endo_vtx)
-		if original_tags[eidx]==1 and len(intersection_rv)==0:
+		if original_tags[eidx]==new_tags_settings["LV"] and len(intersection_rv)==0:
 			new_tags[eidx] = new_tags_settings["FEC_LV"]
-		elif original_tags[eidx]==1 and len(intersection_rv)>0:
+		elif original_tags[eidx]==new_tags_settings["LV"] and len(intersection_rv)>0:
 			new_tags[eidx] = new_tags_settings["FEC_SV"]
 		else:
 			new_tags[eidx] = new_tags_settings["FEC_RV"]
