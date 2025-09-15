@@ -411,6 +411,46 @@ def export_LA_vtk_msh(output_folder,
     msh.write(os.path.join(output_folder,"la/la_tag.vtu"))
 
 def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1.0, surface="epi"):
+    def placeholder_point_string(point_id:str) -> str : 
+        return f'{point_id}_x,{point_id}_y,{point_id}_z'
+    
+    FILETYPE_DICT = {
+        'la' :  {
+            'landmarks' : (
+                'prodLaLandmarks.txt', 
+                ['LSPV', 'RSPV', 'LW', 'FO', 'LSPV_POST', 'RSPV_POST']
+            ), 
+            'region' : (
+                'prodLaRegion.txt', 
+                ['RSPV', 'RIPV_BOTTOM', 'LIPV_BOTTOM', 'LSPV', 'LAA', 'LAA']
+            )},
+        'ra' :  {
+            'landmarks' :  (
+                'prodRaLandmarks.txt', 
+                ['SVC_ANT', 'IVC_BOTTOM', 'SEPTUM', 'LW', 'SVC_POST', 'IVC_TOP']
+            ), 
+            'region' : (
+                'prodRaRegion.txt', 
+                ['IVC', 'CS', 'ROOF', 'LW', 'SVC', 'RAA_TIP', 'RAA_BASE']
+                )}
+    }
+    def placeholder_file(ofolder, atrium, filetype) : 
+        if atrium not in ['la','ra']:
+            raise Exception("Atrium must be 'la' or 'ra'")
+        
+        if filetype not in ['landmarks','region']:
+            raise Exception("Filetype must be 'landmarks' or 'region'")
+        
+        
+        fname = FILETYPE_DICT[atrium][filetype][0]
+        point_ids = FILETYPE_DICT[atrium][filetype][1]
+        filepath = os.path.join(ofolder, atrium, fname) 
+
+        if not os.path.exists(filepath):
+            with open(filepath, 'w') as f : 
+                for pid in point_ids : 
+                    f.write(placeholder_point_string(pid) + '\n')
+            logger.warning(f"Created placeholder file {filepath}. Please fill in the correct landmark coordinates.")
 
     tets = read_elem(os.path.join(output_folder,"la/la.elem"),el_type="Tt",tags=False)
     pts = read_pts(os.path.join(output_folder,"la/la.pts"))
@@ -477,10 +517,17 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
 
     logger.info('Finding LA and RA landmarks...')
 
-    find_landmarks(output_folder,
-                   surface=surface,
-                   scale_factor=scale_factor,
-                   raa_apex_file=raa_apex_file)
+    try : 
+        find_landmarks(output_folder, surface=surface, scale_factor=scale_factor, raa_apex_file=raa_apex_file)
+    except Exception as e:
+        msg = "Error when computing landmarks. Creating placeholder files for LA and RA landmarks and regions."
+        placeholder_file(output_folder, 'la', 'landmarks')
+        placeholder_file(output_folder, 'la', 'region')
+        placeholder_file(output_folder, 'ra', 'landmarks')
+        placeholder_file(output_folder, 'ra', 'region')
+
+        logger.error(msg)
+        
 
     logger.info('Organising folders...')
 
