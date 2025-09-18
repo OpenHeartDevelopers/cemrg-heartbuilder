@@ -411,6 +411,46 @@ def export_LA_vtk_msh(output_folder,
     msh.write(os.path.join(output_folder,"la/la_tag.vtu"))
 
 def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1.0, surface="epi"):
+    def placeholder_point_string(point_id:str) -> str : 
+        return f'{point_id}_x,{point_id}_y,{point_id}_z'
+    
+    FILETYPE_DICT = {
+        'la' :  {
+            'landmarks' : (
+                'prodLaLandmarks.txt', 
+                ['LSPV', 'RSPV', 'LW', 'FO', 'LSPV_POST', 'RSPV_POST']
+            ), 
+            'region' : (
+                'prodLaRegion.txt', 
+                ['RSPV', 'RIPV_BOTTOM', 'LIPV_BOTTOM', 'LSPV', 'LAA', 'LAA']
+            )},
+        'ra' :  {
+            'landmarks' :  (
+                'prodRaLandmarks.txt', 
+                ['SVC_ANT', 'IVC_BOTTOM', 'SEPTUM', 'LW', 'SVC_POST', 'IVC_TOP']
+            ), 
+            'region' : (
+                'prodRaRegion.txt', 
+                ['IVC', 'CS', 'ROOF', 'LW', 'SVC', 'RAA_TIP', 'RAA_BASE']
+                )}
+    }
+    def placeholder_file(ofolder, atrium, filetype) : 
+        if atrium not in ['la','ra']:
+            raise Exception("Atrium must be 'la' or 'ra'")
+        
+        if filetype not in ['landmarks','region']:
+            raise Exception("Filetype must be 'landmarks' or 'region'")
+        
+        
+        fname = FILETYPE_DICT[atrium][filetype][0]
+        point_ids = FILETYPE_DICT[atrium][filetype][1]
+        filepath = os.path.join(ofolder, atrium, fname) 
+
+        if not os.path.exists(filepath):
+            with open(filepath, 'w') as f : 
+                for pid in point_ids : 
+                    f.write(placeholder_point_string(pid) + '\n')
+            logger.warning(f"Created placeholder file {filepath}. Please fill in the correct landmark coordinates.")
 
     tets = read_elem(os.path.join(output_folder,"la/la.elem"),el_type="Tt",tags=False)
     pts = read_pts(os.path.join(output_folder,"la/la.pts"))
@@ -477,10 +517,17 @@ def export_vtk_meshes_caroline(output_folder, raa_apex_file=None, scale_factor=1
 
     logger.info('Finding LA and RA landmarks...')
 
-    find_landmarks(output_folder,
-                   surface=surface,
-                   scale_factor=scale_factor,
-                   raa_apex_file=raa_apex_file)
+    try : 
+        find_landmarks(output_folder, surface=surface, scale_factor=scale_factor, raa_apex_file=raa_apex_file)
+    except Exception as e:
+        msg = "Error when computing landmarks. Creating placeholder files for LA and RA landmarks and regions."
+        placeholder_file(output_folder, 'la', 'landmarks')
+        placeholder_file(output_folder, 'la', 'region')
+        placeholder_file(output_folder, 'ra', 'landmarks')
+        placeholder_file(output_folder, 'ra', 'region')
+
+        logger.error(msg)
+        
 
     logger.info('Organising folders...')
 
@@ -1023,9 +1070,7 @@ def meshtool_extract_peri(mesh,presimFolder,input_tags):
     peri_name = os.path.join(presimFolder, 'peri_surface')
 
     mshtl.extract_surface(mesh, peri_name, ofmt='vtk', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
-    # mshtl.extract_surface(mesh, peri_name, ofmt='carp_txt', op_tag_base=f"{tags_list_peri_string}-{tags_list_not_peri_string}")
-    mshtl.convert(peri_name, peri_name, ifmt='vtk', ofmt='carp_txt') 
-    mshtl.extract_unreachable(f"{peri_name}.surfmesh", f"{peri_name}_CC", ofmt='vtk', ifmt='carp_txt')
+    mshtl.extract_unreachable(f"{peri_name}.surfmesh", f"{peri_name}_CC", ofmt='carp_txt', ifmt='vtk')
 
     tmp_files = os.listdir(presimFolder)
     peri_surface_CC = []
@@ -1138,6 +1183,18 @@ def meshtool_extract_epi_endo_surfs(mesh,presimFolder,input_tags):
                                  f"{opath}/{name}")
         mshu.surf2vtk(mesh, f"{opath}/{name}.surf", f"{opath}/{name}.surf.vtk")
 
+def intersect_surfaces(surf1,
+                       surf2):
+
+    surf1_view = surf1.view([('',surf1.dtype)]*surf1.shape[1])
+    surf2_view = surf2.view([('',surf2.dtype)]*surf2.shape[1])
+
+    common_view = np.intersect1d(surf1_view,surf2_view)
+
+    common = np.array([list(row) for row in common_view])
+
+    return common
+
 def meshtool_extract_rings(mesh,presimFolder,input_tags):
     logger.info("Extracting the RSPV ring and RIPV ring for use as boundary conditions...")
 
@@ -1154,7 +1211,14 @@ def meshtool_extract_rings(mesh,presimFolder,input_tags):
     outfolder = os.path.join(presimFolder, 'surfaces_simulation', 'surfaces_rings')
     mshtl = MeshtoolWrapper()
     mshtl.set_log_dir(os.path.join(presimFolder, 'logs'))
-    mshtl.extract_surface(mesh, os.path.join(outfolder, 'RPVs'), ofmt='vtk', op_tag_base=f"{tags_list_rpv_rings_string}-{tags_list_other_string}")
+    mshtl.extract_surface(mesh, os.path.join(outfolder, 'RPVs_tmp'), ofmt='vtk', op_tag_base=f"{tags_list_rpv_rings_string}-{tags_list_other_string}")
+
+    epicardium = read_elem(f"{presimFolder}/surfaces_simulation/epicardium.surf",el_type="Tr",tags=False,check_format=False)
+    RPVs_tmp = read_elem(f"{outfolder}/RPVs_tmp.surf",el_type="Tr",tags=False,check_format=False)
+    RPVs_surf = intersect_surfaces(RPVs_tmp,
+                                   epicardium)
+    write_surf_caroline(f"{outfolder}/RPVs.surf",RPVs_surf)
+    mshu.surf2vtk(mesh,f"{outfolder}/RPVs.surf",f"{outfolder}/RPVs.vtk")
 
     logger.info("Extracting the SVC ring for use as a boundary condition...")
     tags_list_svc_ring_string = get_tags_from_setup(input_tags,["SVC_ring"])
@@ -1167,7 +1231,13 @@ def meshtool_extract_rings(mesh,presimFolder,input_tags):
                                                "LSPV_ring","LIPV_ring","RSPV_ring","RIPV_ring", 
                                                "FEC","BB","AV_plane"])
     
-    mshtl.extract_surface(mesh, os.path.join(outfolder, 'SVC'), ofmt='vtk', op_tag_base=f"{tags_list_svc_ring_string}-{tags_list_other_string}")
+    mshtl.extract_surface(mesh, os.path.join(outfolder, 'SVC_tmp'), ofmt='vtk', op_tag_base=f"{tags_list_svc_ring_string}-{tags_list_other_string}")
+
+    SVC_tmp = read_elem(f"{outfolder}/SVC_tmp.surf",el_type="Tr",tags=False,check_format=False)
+    SVC_surf = intersect_surfaces(SVC_tmp,
+                                  epicardium)    
+    write_surf_caroline(f"{outfolder}/SVC.surf",SVC_surf)
+    mshu.surf2vtk(mesh,f"{outfolder}/SVC.surf",f"{outfolder}/SVC.vtk")
 
     logger.info("Converting necessary surfs to vtx files...")
     rpvs_surface = np.loadtxt(f"{presimFolder}/surfaces_simulation/surfaces_rings/RPVs.surf",dtype=int,skiprows=1,usecols=[1,2,3])

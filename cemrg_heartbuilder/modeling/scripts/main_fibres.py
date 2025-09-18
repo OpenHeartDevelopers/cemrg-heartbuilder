@@ -36,6 +36,8 @@ def main(args):
 	fch_runner.set_fibres_angles(alpha_endo, alpha_epi, beta_endo, beta_epi)
 	fibres_angles = fch_runner.get_fibres_angles_dict()
 	fch_runner.set_sdir_type('mesh', args.msh_path_in)
+
+	print(args.msh_path_in)
       
 	fch_runner.main_fibres_process(mshPath, fchPath, fchName, angles_dict=fibres_angles)
 

@@ -637,15 +637,29 @@ def separate_FEC_lvrv(elem_file,
 	logger.info('Extracted LV, FEC and RV')
 
 	new_tags = copy.deepcopy(fec_tags)
+	counters = {"FEC_LV":0,"FEC_SV":0,"FEC_RV":0}
 	for eidx in fec_eidx:
 		intersection_rv = np.intersect1d(elem[eidx,0:-1],rv_endo_vtx)
-		if original_tags[eidx]==1 and len(intersection_rv)==0:
+		if original_tags[eidx]==new_tags_settings["LV"] and len(intersection_rv)==0:
 			new_tags[eidx] = new_tags_settings["FEC_LV"]
-		elif original_tags[eidx]==1 and len(intersection_rv)>0:
+			counters["FEC_LV"]+=1
+		elif original_tags[eidx]==new_tags_settings["LV"] and len(intersection_rv)>0:
 			new_tags[eidx] = new_tags_settings["FEC_SV"]
+			counters["FEC_SV"]+=1
 		else:
 			new_tags[eidx] = new_tags_settings["FEC_RV"]
-			
+			counters["FEC_RV"]+=1
+	
+	# which counters are at 0? 
+	list_of_counters_zero = []
+	for k in counters.keys():
+		if counters[k]==0:
+			list_of_counters_zero.append(k)
+	
+	if len(list_of_counters_zero)>0:
+		logger.warning(f"The following FEC tags were not found in the mesh: {'\n'.join(list_of_counters_zero)}.")
+		logger.warning(f"Please check your surfaces, input mesh {elem_file}.")
+	
 	elem_fec[:,-1] = new_tags
 	fu.write_tets(elem_output,elem_fec)
 

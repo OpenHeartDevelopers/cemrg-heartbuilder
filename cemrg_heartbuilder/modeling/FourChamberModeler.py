@@ -220,8 +220,12 @@ class FourChamberModeler():
         milog.info("## Converting for visualisation with Paraview ##")
         self.mw.convert(meshname, f'{MSHPATH("BiV_fibres")}', ofmt='vtk')
 
+        print(f'{SDIR["mesh"]}.*')
+
         milog.info('## Copying myocardium mesh into surfaces folder ##') 
         original_mesh_files = self.HEART(f'{SDIR["mesh"]}.*') 
+        print(original_mesh_files)
+        print(fch_path)
         self.bcmd.mycp(original_mesh_files, fch_path) 
 
         milog.info('## Inserting in submesh ##')

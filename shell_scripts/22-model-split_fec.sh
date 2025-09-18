@@ -15,7 +15,7 @@ SCRIPTS_DIR="$ROOT_DIR/cemrg_heartbuilder/modeling/scripts"
 INPUT_heartFolder=$1
 files_folder=$2
 mesh_subfolder=${3:-myocardium_OUT}
-original_mesh="${INPUT_heartFolder}/meshing/${mesh_subfolder}/myocardium"
+original_mesh="${INPUT_heartFolder}/meshing/${mesh_subfolder}/myocardium_clean"
 input_tags="$files_folder/tags_presim.json"
 lvrv_tags="$files_folder/tags_lvrv.json"
 
