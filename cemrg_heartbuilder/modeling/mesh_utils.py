@@ -657,7 +657,7 @@ def separate_FEC_lvrv(elem_file,
 			list_of_counters_zero.append(k)
 	
 	if len(list_of_counters_zero)>0:
-		logger.warning(f"The following FEC tags were not found in the mesh: {'\n'.join(list_of_counters_zero)}.")
+		logger.warning(f"The following FEC tags were not found in the mesh: {','.join(list_of_counters_zero)}.")
 		logger.warning(f"Please check your surfaces, input mesh {elem_file}.")
 	
 	elem_fec[:,-1] = new_tags
