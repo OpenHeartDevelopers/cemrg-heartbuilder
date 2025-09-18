@@ -13,7 +13,7 @@ from cemrg_heartbuilder.common.config import configure_logging
 logger = configure_logging(__name__)
 
 def get_parser():
-    argparse.ArgumentParser(description="Convert NRRD files between canonical and reference space.") 
+    parser = argparse.ArgumentParser(description="Convert NRRD files between canonical and reference space.") 
     parser.add_argument('mode', choices=['canonical', 'reference'], help="Mode of conversion: 'canonical' or 'reference'.")
     parser.add_argument("--input", '-in', type=str, help="Path to the NRRD file to convert.")
     parser.add_argument("--output", '-out', type=str, help="Path to save the converted NRRD file.")
@@ -136,23 +136,22 @@ def prepare_output_folder(output_folder, input_file, mode):
         f.write(f"\nOutput folder: {output_folder}")
 
 def main(args):
+    # Determine output path
     if args.output_folder is not None:
         prepare_output_folder(args.output_folder, args.input, args.mode)
-        args.output = os.path.join(args.output_folder, os.path.basename(args.input)) 
-    if args.mode == 'canonical':
-        convert_to_canonical_space(args.input, args.output, args.dry_run)
-    elif args.mode == 'reference':
-        convert_to_image_reference_space(args.input, args.reference, args.output, args.dry_run)
+        output_path = os.path.join(args.output_folder, os.path.basename(args.input))
+    elif args.output is not None:
+        output_path = args.output
     else:
-        raise ValueError("Invalid mode. Use 'canonical' or 'reference'.")
+        raise ValueError("Either --output or --output-folder must be specified.")
     
-    args.output = os.path.join(args.output_folder, os.path.basename(args.input)) 
-
+    # Run conversion
     if args.mode == 'canonical':
-        convert_to_canonical_space(args.input, args.output, args.dry_run)
-
+        convert_to_canonical_space(args.input, output_path, args.dry_run)
     elif args.mode == 'reference':
-        convert_to_image_reference_space(args.input, args.reference, args.output, args.dry_run)
+        if args.reference is None:
+            raise ValueError("Reference file must be provided in 'reference' mode.")
+        convert_to_image_reference_space(args.input, args.reference, output_path, args.dry_run)
     else:
         raise ValueError("Invalid mode. Use 'canonical' or 'reference'.")
 
