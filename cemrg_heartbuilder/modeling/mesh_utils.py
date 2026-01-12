@@ -787,10 +787,6 @@ def read_dat(filename):
 
 # def write_dat(filename, dat): 
 
-
-def read_vtx(filename):
-    return np.loadtxt(filename, dtype=int, skiprows=2)
-
 def vector_sprod(vec1, vec2):
   return vec1[0]*vec2[0]+vec1[1]*vec2[1]+vec1[2]*vec2[2]
 

@@ -219,30 +219,6 @@ def combine_electrode(vtx_file_list, vtx_file_out):
 
 	write_vtx(vtx_file_out,vtx_out,init_row=2)
 
-def write_pts(pts,filename):
-
-	logger.info(f'Writing {filename}...')
-	
-	# Ensure pts is a 2D array with shape (N, 3)
-	pts = np.atleast_2d(pts)
-
-	assert pts.shape[1] == 3
-	with open(filename, 'w') as fp:
-		fp.write('{}\n'.format(pts.shape[0]))
-		for pnt in pts:
-			fp.write('{0[0]} {0[1]} {0[2]}\n'.format(pnt))
-	fp.close()
-
-def vtx2pts(vtx_file, pts_file):
-
-	vtx = read_vtx(vtx_file)
-	pts = read_pts(pts_file)
-
-	pts_vtx = pts[vtx,:]
-
-	write_pts(pts_vtx,vtx_file+".pts")
-
-
 def main(args):
 	PRESIM = lambda x: os.path.join(args.heartFolder,"pre_simulation",x)
 	# We need the combined UVCs without the first line
