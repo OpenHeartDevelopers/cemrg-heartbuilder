@@ -2,8 +2,8 @@
 set -euo pipefail
 
 if [ $# -eq 0 ] ; then
-    >&2 echo 'No arguments supplied'
-    >&2 echo '    EXAMPLE_FOLDER'
+    >&2 echo 'Insufficient arguments supplied'
+    >&2 echo 'Usage: 16-model-la_4ch_endo.sh <INPUT_heartFolder>'
     exit 1
 fi
 

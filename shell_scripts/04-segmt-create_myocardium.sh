@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: $SH_NAME CASE_DIR [--modify-label LABEL=VALUE ...]'
+    >&2 echo 'Usage: 04-segmt-create_myocardium.sh CASE_DIR [--modify-label LABEL=VALUE ...]'
     exit 1
 fi
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: 06-segmt-clean_segmentation.sh CASE_DIR '
+    >&2 echo 'Usage: 06-segmt-clean_segmentation.sh CASE_DIR [move]'
     exit 1
 fi
 

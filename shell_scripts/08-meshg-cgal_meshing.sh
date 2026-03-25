@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -lt 2 ] ; then
+if [ $# -lt 1 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 08-meshg-cgal_meshing.sh CASE_DIR [SEGNAME] [OUTMSH_SDIR] [M3D_DIR]'
     exit 1

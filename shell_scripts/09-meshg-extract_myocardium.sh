@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -lt 2 ] ; then
+if [ $# -lt 1 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 09-meshg-extract_myocardium.sh CASE_DIR [MYO_OUT] [MSHNAME] [MESHTOOLS_DIR] [LABELS_JSON_FILE]'
     >&2 echo ''

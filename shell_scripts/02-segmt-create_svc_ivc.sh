@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: $SH_NAME CASE_DIR '
+    >&2 echo 'Usage: 02-segmt-create_svc_ivc.sh CASE_DIR'
     exit 1
 fi
 

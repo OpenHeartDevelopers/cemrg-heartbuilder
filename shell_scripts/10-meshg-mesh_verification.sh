@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ $# -lt 2 ] ; then
+if [ $# -lt 1 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 10-meshg-mesh_verification.sh CASE_DIR [MYO_OUT] [MSHNAME]'
     >&2 echo 'Arguments:'

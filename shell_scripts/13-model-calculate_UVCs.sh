@@ -6,6 +6,7 @@ if [ $# -lt 2 ] ; then
     >&2 echo 'Usage: 13-model-calculate_UVCs.sh <INPUT_heartFolder> <files_folder> [mesh_path]'
     >&2 echo ''
     >&2 echo 'mesh_path = meshing/myocardium_OUT/myocardium_clean (default)'
+    exit 1
 fi
 
 # Get the directory of the current script

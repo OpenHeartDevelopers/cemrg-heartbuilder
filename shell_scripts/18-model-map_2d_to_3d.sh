@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: 15-model-create_surfaces_endo_landmarks.sh <INPUT_heartFolder> <parfiles>'
+    >&2 echo 'Usage: 18-model-map_2d_to_3d.sh <INPUT_heartFolder> <parfiles>'
     exit 1
 fi
 

@@ -6,6 +6,7 @@ if [ $# -lt 1 ] ; then
     >&2 echo 'Usage: 11-meshg-setup_model_parameters.sh CASE_DIR '
     >&2 echo 'Arguments:'
     >&2 echo '  CASE_DIR: The directory where the meshing folder is located'
+    exit 1
 fi
 
 # Get the directory of the current script

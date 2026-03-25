@@ -82,3 +82,7 @@ parameters/*.conf
 .qodo
 .vscode/**
 .vscode
+.claude/**
+.claude 
+
+CLAUDE.md 

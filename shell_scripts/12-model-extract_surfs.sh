@@ -5,7 +5,8 @@ if [ $# -lt 2 ] ; then
     >&2 echo 'Insufficient arguments supplied'
     >&2 echo 'Usage: 12-model-extract_surfs.sh <INPUT_heartFolder> <files_folder> [meshing_path]'
     >&2 echo ''
-    >&2 echo 'meshing_path = meshing/myocardium_OUT/myocardium_clean (default)' 
+    >&2 echo 'meshing_path = meshing/myocardium_OUT/myocardium_clean (default)'
+    exit 1
 fi
 
 # Get the directory of the current script

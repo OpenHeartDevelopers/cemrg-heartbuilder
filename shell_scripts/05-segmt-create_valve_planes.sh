@@ -3,7 +3,7 @@ set -euo pipefail
 
 if [ $# -lt 1 ]; then
     >&2 echo 'Insufficient arguments supplied'
-    >&2 echo 'Usage: $SH_NAME CASE_DIR [-f FUNCTION_NUMS...]'
+    >&2 echo 'Usage: 05-segmt-create_valve_planes.sh CASE_DIR [-f FUNCTION_NUMS...]'
     exit 1
 fi
 
