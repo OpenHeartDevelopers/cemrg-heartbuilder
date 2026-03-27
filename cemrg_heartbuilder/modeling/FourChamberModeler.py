@@ -1,8 +1,10 @@
-import os 
-import json 
+import os
+import json
 
 import sys
 import subprocess
+
+import numpy as np
 
 import cemrg_heartbuilder.modeling.file_utils as fu
 import cemrg_heartbuilder.modeling.meshtools_utils as mu
@@ -13,9 +15,11 @@ from cemrg_heartbuilder.modeling.uvc_landmarks import select_landmarks
 
 from cemrg_heartbuilder.modeling.carp_wrapper import CarpWrapper
 from cemrg_heartbuilder.common.MeshtoolWrapper import MeshtoolWrapper
-from cemrg_heartbuilder.common.ioutils import BasicCommands
+from cemrg_heartbuilder.common.ioutils import BasicCommands, copy_file_no_header
 from cemrg_heartbuilder.common.config import configure_logging, DEFAULT_LOG_DIR
-milog = configure_logging(log_name=__name__) 
+# TODO: move define_fascicles and combine_electrode to a proper utils module
+from cemrg_heartbuilder.modeling.scripts.main_electrodes import define_fascicles, combine_electrode
+milog = configure_logging(log_name=__name__)
 
 SDIR = {
     'mesh' : 'meshing/myocardium_OUT/myocardium',
@@ -36,16 +40,17 @@ FIBRE_ANGLES = {
 NP=20
 
 
-class FourChamberModeler(): 
-    def __init__(self, heart_folder='', debug=False) -> None:
+class FourChamberModeler():
+    def __init__(self, heart_folder='', fully_automatic=True, debug=False) -> None:
         self.fch_meshname = 'myocardium_bayer'
         self._heart_folder = heart_folder
         self._angles = FIBRE_ANGLES
         self._debug = False
+        self.fully_automatic = fully_automatic
         self.bcmd = BasicCommands()
         self.mw = MeshtoolWrapper(debug=debug)
         self.carp_runner = CarpWrapper(debug=debug)
-        self.subdirs = SDIR 
+        self.subdirs = SDIR
     
     # helper functions 
     def HEART(self, folder):
@@ -119,21 +124,23 @@ class FourChamberModeler():
     
     def check_dir_and_ask(self, path):
         if os.path.exists(path):
-            # remove last slash
             path = path[:-1] if path[-1] == '/' else path
-            msg = f"\nDirectory {path} already exists. Do you want to overwrite it? (y/n/b)"
-            msg += '\n\ny: yes, n: no, b: create backup'
-            milog.warning(msg)
-            response = input()
-            response_clean = response.strip()
-            if response_clean.lower() == 'y':
-                self.bcmd.myrm_dir(path)
-            elif response.lower() == 'b':
+            if self.fully_automatic:
+                milog.warning(f"Directory {path} already exists. Automatic mode: creating backup.")
                 self.bcmd.mymv(path, f'{path}_backup')
-            else :
-                msg = "Cannot run CARP command without overwriting the directory (use b to create backup)"
-                milog.error(msg)
-                raise ValueError(msg)
+            else:
+                msg = f"\nDirectory {path} already exists. Do you want to overwrite it? (y/n/b)"
+                msg += '\n\ny: yes, n: no, b: create backup'
+                milog.warning(msg)
+                response = input().strip()
+                if response.lower() == 'y':
+                    self.bcmd.myrm_dir(path)
+                elif response.lower() == 'b':
+                    self.bcmd.mymv(path, f'{path}_backup')
+                else:
+                    msg = "Cannot run CARP command without overwriting the directory (use b to create backup)"
+                    milog.error(msg)
+                    raise ValueError(msg)
         
     # main functions
     def main_uvc_process(self, input_tags: str, etags:str, apex_septum:str, msh_subpath=SDIR['mesh']):
@@ -159,7 +166,8 @@ class FourChamberModeler():
         output_name = self.SURF_FOLDER('BiV/uvc/laplace')
         self.carp_runner.w_GlVTKConvert(meshname=model_name, nodedata_list=ndata_list, elemdata_list=[], output=output_name, trim_names=True)
 
-        # select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
+        if self.fully_automatic:
+            select_landmarks(heartFolder=self._heart_folder, input_tags=input_tags, msh_subpath=msh_subpath)
 
         milog.info(" ## Calculating UVCs for the la mesh ##")
         la_etags = self.SURF_FOLDER_LA('la/etags.sh')
@@ -406,4 +414,101 @@ class FourChamberModeler():
         ]
 
         ## start here
-        
+
+    def _create_san(self):
+        """Extract the SAN vtx by mapping the MappedScalar_SAN scalar from RA_endo onto the full mesh."""
+        PRESIM = lambda x: self.HEART_SUB('presims', x)
+        uac_ra_endo = os.path.join(self._heart_folder, 'atrial_fibres', 'UAC', 'RA_endo')
+
+        san_tags = np.loadtxt(os.path.join(uac_ra_endo, 'MappedScalar_SAN.dat'), dtype=float)
+        ra_endo_pts = fu.read_pts(os.path.join(uac_ra_endo, 'RA_only.pts'))
+        fourch_pts = fu.read_pts(PRESIM('myocardium_AV_FEC_BB.pts'))
+
+        def _to_key(point, decimals):
+            mult = 10 ** decimals
+            return tuple(mult * np.floor(x / mult) for x in point)
+
+        finished = False
+        N = 0
+        count = 0
+        while not finished:
+            fourch_dict = {_to_key(elem, N): idx for idx, elem in enumerate(fourch_pts)}
+            san_vtx_ra_endo = np.where(san_tags > 0)
+            san_pts = ra_endo_pts[san_vtx_ra_endo, :]
+            san_vtx_fourch = np.array([fourch_dict.get(_to_key(p, N)) for p in san_pts[0]])
+            n_none = np.sum(san_vtx_fourch == None)
+            if n_none == 0 or count > 3:
+                finished = True
+            else:
+                milog.info('Could not find all SAN points. Increasing decimal precision...')
+                count += 1
+                N += 1
+            if count > 3:
+                raise RuntimeError('Could not find SAN points after 4 attempts')
+
+        output_filename = PRESIM('SAN.vtx')
+        fu.write_vtx(filename=output_filename, vtx=san_vtx_fourch)
+        milog.info(f'SAN vtx file created: {output_filename}')
+
+    def _create_san_from_point(self, radius=2000.0):
+        """Define the SAN vtx as a sphere around a manually identified seed point."""
+        PRESIM = lambda x: self.HEART_SUB('presims', x)
+        san_point_file = PRESIM('SAN_point.vtx')
+        fourch_pts = fu.read_pts(PRESIM('myocardium_AV_FEC_BB.pts'))
+
+        if not os.path.exists(san_point_file):
+            fu.write_vtx(filename=san_point_file, vtx=np.array([0], dtype=int))
+            if self.fully_automatic:
+                milog.warning(
+                    f'SAN_point.vtx not found; placeholder created at {san_point_file}. '
+                    'Populate it with the correct node index before running simulation.'
+                )
+            else:
+                print('Select a point for the SAN stimulus behind the SVC')
+                choice = input('Have you selected the point? [y/n] ')
+                while choice.strip() != 'y':
+                    choice = input('Have you selected the point? [y/n] ')
+
+        san_vtx_point = fu.read_vtx(san_point_file)
+        distance = np.linalg.norm(fourch_pts - fourch_pts[san_vtx_point, :], axis=1)
+        electrode_idx = np.where(distance <= radius)[0]
+        fu.write_vtx(PRESIM('SAN.vtx'), electrode_idx, init_row=2)
+
+    def main_electrodes_process(self, fascicles_settings_file):
+        """Orchestrate ventricular fascicle and SAN electrode creation."""
+        PRESIM = lambda x: self.HEART_SUB('presims', x)
+
+        bivuvc_file = self.SURF_FOLDER('BiV/uvc/BiV.uvc')
+        bivuvc_no_header = self.SURF_FOLDER('BiV/uvc/BiV_no_header.uvc')
+        copy_file_no_header(bivuvc_file, bivuvc_no_header, skip_lines=1)
+
+        with open(fascicles_settings_file, 'r') as f:
+            fascicles_settings = json.load(f)
+
+        milog.info('## Defining ventricular fascicle electrodes ##')
+        define_fascicles(
+            bivpts_file=self.SURF_FOLDER('BiV/BiV.pts'),
+            bivnod_file=self.SURF_FOLDER('BiV/BiV.nod'),
+            bivuvc_file=bivuvc_no_header,
+            fascicles_settings=fascicles_settings,
+            output_folder=PRESIM(''),
+            header_uvc=0
+        )
+
+        vtx_lv = [PRESIM(e) for e in ['LVsept.vtx', 'LVpost.vtx', 'LVant.vtx']]
+        vtx_rv = [PRESIM(e) for e in ['RVsept.vtx', 'RVmod.vtx']]
+        combine_electrode(vtx_file_list=vtx_lv, vtx_file_out=PRESIM('fascicles_lv.vtx'))
+        combine_electrode(vtx_file_list=vtx_rv, vtx_file_out=PRESIM('fascicles_rv.vtx'))
+
+        milog.info('## Defining SAN electrode ##')
+        if self.fully_automatic:
+            self._create_san()
+        else:
+            self._create_san_from_point(radius=fascicles_settings['SAN']['radius'])
+
+        milog.info('## Converting vtx to pts for quality check ##')
+        fu.vtx2pts(vtx_file=PRESIM('fascicles_lv.vtx'), pts_file=PRESIM('myocardium_AV_FEC_BB.pts'))
+        fu.vtx2pts(vtx_file=PRESIM('fascicles_rv.vtx'), pts_file=PRESIM('myocardium_AV_FEC_BB.pts'))
+        fu.vtx2pts(vtx_file=PRESIM('SAN.vtx'),          pts_file=PRESIM('myocardium_AV_FEC_BB.pts'))
+
+        milog.info('## Done ##')

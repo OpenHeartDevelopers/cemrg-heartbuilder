@@ -17,7 +17,7 @@ def main(args):
 	heartFolder = args.heartFolder
 	mesh=os.path.join(heartFolder, args.meshing_folder) # meshing/myocardium_OUT/myocardium
     
-	fch_runner = FourChamberModeler(heart_folder=heartFolder)
+	fch_runner = FourChamberModeler(heart_folder=heartFolder, fully_automatic=not args.manual_landmarks)
 	fch_runner.set_log_dir(os.path.join(heartFolder, 'logs'))
 	fch_runner.set_sdir_type('mesh', args.meshing_folder)
     
@@ -39,6 +39,9 @@ if __name__ == '__main__':
     parser.add_argument('--apex_septum_setup', type=str, default="./parfiles/apex_septum_templates", help='Provide folder with templates for LA/RA apex and septum vtx files')
 	
     parser.add_argument('--meshing-folder', type=str, default='meshing/myocardium_OUT/myocardium')
+
+    parser.add_argument('--manual-landmarks', '--manual', action='store_true',
+                        help='If set, pause and prompt the user to select LA/RA apex and septum landmarks manually')
 
     args = parser.parse_args()
 
