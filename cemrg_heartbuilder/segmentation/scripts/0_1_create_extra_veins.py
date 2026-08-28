@@ -20,8 +20,8 @@ from cemrg_heartbuilder.segmentation.process_handler import create_extra_veins
 
 def main(args) : 
 
-    path2points = args.path2points
-    veins_json = os.path.join(path2points, args.veins_file)
+    path_to_points = args.path_to_points
+    veins_json = os.path.join(path_to_points, args.veins_file)
 
     if '.txt' in veins_json : 
         logger.info("Converting txt to json")
@@ -35,7 +35,7 @@ def main(args) :
 
 if __name__ == "__main__" : 
     parser = argparse.ArgumentParser(description='To run: python3 create_extra_veins.py [path2points]')
-    parser.add_argument("path2points")
+    parser.add_argument("path_to_points")
     parser.add_argument("--which-vein", "-which-vein", choices=['LSPV', 'LIPV', 'RSPV', 'RIPV', 'LAA'], default='LIPV', help="Which vein to create")
     parser.add_argument("--origin-spacing-json", "-origin-spacing", type=str, required=False, default="", help="Name of the json file containing the origin and spacing")
     parser.add_argument("--veins-file", "-veins", default="vein_points.json", required=False)

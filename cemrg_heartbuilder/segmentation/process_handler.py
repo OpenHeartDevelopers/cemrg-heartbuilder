@@ -174,12 +174,11 @@ def add_extra_veins_to_seg(input_arguments) :
     vein_array = fcp.load_image_array(f'{which_vein}.nrrd')
 
     logger.info(f"Adding {which_vein} to the segmentation")
-    seg_corrected_array = ima.add_masks(seg_array, vein_array, ZERO_LABEL, vein_dic[which_vein])
+    seg_corrected_array = ima.add_masks(seg_array, vein_array, vein_dic[which_vein])
 
     # save
     if fcp.is_mri : 
-        fcp.ref_image(seg_array)
-    
+        fcp.ref_image_mri = fcp.DIR(seg_name)
     fcp.save_image_array(seg_corrected_array, fcp.DIR(seg_name))
 
 def create_cylinders_general(input_arguments) :
